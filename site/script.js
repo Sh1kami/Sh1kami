@@ -113,11 +113,12 @@
     reconfigure();
   });
 
-  // Actual carousel geometry: each card sits on a circular 3D orbit. Angles stay continuous
-  // across the wrap, and a counter-rotation faces the selected card toward the viewer.
+  // A shared rotating 3D rig carries every card around one fixed orbit. The independent
+  // face counter-rotation keeps artwork readable while the rig passes through depth.
   function makeCarousel() {
     const carousel = document.getElementById('project-carousel');
     const viewport = carousel.querySelector('.carousel-viewport');
+    const rig = carousel.querySelector('.carousel-rig');
     const slides = [...carousel.querySelectorAll('.carousel-slide')];
     const controls = carousel.querySelector('.carousel-controls');
     const heading = carousel.querySelector('.carousel-heading');
@@ -127,8 +128,8 @@
     const count = slides.length;
     if (count < 2 || dots.length !== count) return null;
     const step = 360/count;
-    const angles = slides.map((_,i) => i*step);
-    let active = 0;
+    const baseAngles = slides.map((_,i) => i*step);
+    let wheelAngle = 0, active = 0;
     let swipe = null, suppressClickUntil = 0, wheelDistance = 0, lastWheel = -1000;
     const normalize = i => ((i%count)+count)%count;
     function slot(i) {
@@ -136,11 +137,14 @@
       return wrapped>count/2 ? wrapped-count : wrapped;
     }
     function update() {
+      rig.style.setProperty('--wheel-angle', `${wheelAngle}deg`);
       slides.forEach((slide,i) => {
         const current=i===active, distance=slot(i), article=slide.querySelector('.project-card');
-        slide.style.setProperty('--angle', `${angles[i]}deg`);
-        slide.style.setProperty('--yaw', `${-distance*27}deg`);
-        slide.style.setProperty('--slide-opacity', current?'1':'0.52');
+        slide.style.setProperty('--base-angle', `${baseAngles[i]}deg`);
+        // Both the rig and local face rotation interpolate continuously with identical easing.
+        slide.style.setProperty('--face-turn', `${-baseAngles[i]-wheelAngle-distance*43}deg`);
+        slide.style.setProperty('--slide-opacity', current?'1':'0.82');
+        slide.style.setProperty('--slide-brightness',current?'1':'0.72');
         slide.classList.toggle('is-active',current);
         slide.setAttribute('role','group');
         slide.setAttribute('aria-roledescription','слайд');
@@ -161,7 +165,7 @@
       const restoreFocus=previous.contains(document.activeElement);
       let offset=normalize(index-active);
       if(offset>count/2)offset-=count;
-      for(let i=0;i<count;i++)angles[i]-=offset*step;
+      wheelAngle-=offset*step;
       active=index; update();
       if(restoreFocus)carousel.focus({preventScroll:true});
     }

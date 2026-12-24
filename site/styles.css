@@ -271,7 +271,10 @@ svg { width: 24px; height: 24px; display: inline-block; flex-shrink: 0; }
 
 /* Original Expressive shape animation clips the portrait itself, including its edge. */
 .avatar-crop { clip-path:url(#portrait-photo-mask); border-radius:0; }
-.avatar-inlay { position:absolute; inset:6px; width:calc(100% - 12px); height:calc(100% - 12px); z-index:2; pointer-events:none; overflow:visible; filter:drop-shadow(0 0 4px #fff3); }
+.avatar-inlay { position:absolute; inset:6px; width:calc(100% - 12px); height:calc(100% - 12px); z-index:2; pointer-events:none; overflow:visible; filter:drop-shadow(0 0 4px #fff3); transform-origin:50% 50%; animation:photo-contour-turn 11s linear infinite; }
+/* The translucent glass tracing has a transparent center and rotates over the edge;
+   the original portrait and its morphing crop are never rotated. */
+@keyframes photo-contour-turn { from { transform:rotate(0deg); } to { transform:rotate(360deg); } }
 .photo-mask-shape,.photo-mask-outline { animation:photo-morph 8s cubic-bezier(.4,0,.2,1) infinite; }
 .photo-mask-outline { animation-name:photo-outline-morph; }
 @keyframes photo-morph { 0%,100% { d:path("M 0.50000 0.01000 C 0.57283 0.01000 0.64777 0.08071 0.71850 0.12155 C 0.78923 0.16238 0.88794 0.19192 0.92435 0.25500 C 0.96077 0.31808 0.93700 0.41833 0.93700 0.50000 C 0.93700 0.58167 0.96077 0.68192 0.92435 0.74500 C 0.88794 0.80808 0.78923 0.83762 0.71850 0.87845 C 0.64777 0.91929 0.57283 0.99000 0.50000 0.99000 C 0.42717 0.99000 0.35223 0.91929 0.28150 0.87845 C 0.21077 0.83762 0.11206 0.80808 0.07565 0.74500 C 0.03923 0.68192 0.06300 0.58167 0.06300 0.50000 C 0.06300 0.41833 0.03923 0.31808 0.07565 0.25500 C 0.11206 0.19192 0.21077 0.16238 0.28150 0.12155 C 0.35223 0.08071 0.42717 0.01000 0.50000 0.01000 Z"); } 34% { d:path("M 0.50000 0.00000 C 0.57708 -0.00361 0.67255 0.04280 0.73750 0.08864 C 0.80245 0.13447 0.84596 0.20644 0.88971 0.27500 C 0.93346 0.34356 0.99639 0.42292 1.00000 0.50000 C 1.00361 0.57708 0.95720 0.67255 0.91136 0.73750 C 0.86553 0.80245 0.79356 0.84596 0.72500 0.88971 C 0.65644 0.93346 0.57708 0.99639 0.50000 1.00000 C 0.42292 1.00361 0.32745 0.95720 0.26250 0.91136 C 0.19755 0.86553 0.15404 0.79356 0.11029 0.72500 C 0.06654 0.65644 0.00361 0.57708 0.00000 0.50000 C -0.00361 0.42292 0.04280 0.32745 0.08864 0.26250 C 0.13447 0.19755 0.20644 0.15404 0.27500 0.11029 C 0.34356 0.06654 0.42292 0.00361 0.50000 0.00000 Z"); } 67% { d:path("M 0.50000 0.03500 C 0.57792 0.02850 0.68077 0.03523 0.74500 0.07565 C 0.80923 0.11606 0.84871 0.20677 0.88538 0.27750 C 0.92205 0.34823 0.95850 0.42208 0.96500 0.50000 C 0.97150 0.57792 0.96477 0.68077 0.92435 0.74500 C 0.88394 0.80923 0.79323 0.84871 0.72250 0.88538 C 0.65177 0.92205 0.57792 0.95850 0.50000 0.96500 C 0.42208 0.97150 0.31923 0.96477 0.25500 0.92435 C 0.19077 0.88394 0.15129 0.79323 0.11462 0.72250 C 0.07795 0.65177 0.04150 0.57792 0.03500 0.50000 C 0.02850 0.42208 0.03523 0.31923 0.07565 0.25500 C 0.11606 0.19077 0.20677 0.15129 0.27750 0.11462 C 0.34823 0.07795 0.42208 0.04150 0.50000 0.03500 Z"); } }
@@ -302,10 +305,12 @@ main,.site-footer { position:relative; z-index:1; }
 .hero.hero-offscreen .orbit,.hero.hero-offscreen .avatar-inlay,.hero.hero-offscreen .photo-mask-outline,html.hero-away .photo-mask-shape { animation-play-state:paused; }
 
 /* The static grid is the real no-script fallback, not cloned or incomplete content. */
-.project-carousel { --wheel-radius:clamp(315px,36vw,650px); --card-width:min(605px,60%); --stage-height:575px; --wheel-perspective:1460px; position:relative; }
+.project-carousel { --wheel-radius:clamp(345px,40vw,700px); --card-width:min(605px,60%); --stage-height:575px; --wheel-perspective:1700px; --wheel-duration:1150ms; --wheel-ease:cubic-bezier(.33,.06,.19,1); position:relative; }
 .carousel-heading,.carousel-controls,.carousel-space { display:none; }
 .carousel-track { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.carousel-rig { display:contents; }
 .carousel-slide { min-width:0; display:flex; }
+.carousel-face { display:flex; width:100%; min-width:0; }
 .carousel-slide .project-card { width:100%; }
 .utility-visual { background:radial-gradient(ellipse 60% 100% at 50% 60%,#363636,#191919 45%,#0a0a0a 92%); }
 .utility-orbit { position:absolute; width:48%; aspect-ratio:1; top:47%; left:50%; translate:-50% -50%; border:1px solid #696969; border-radius:50%; transform:rotate(-25deg) scaleY(.53); opacity:.5; }
@@ -321,11 +326,17 @@ main,.site-footer { position:relative; z-index:1; }
 @keyframes carousel-satellite { 0% { transform:rotate(0deg) scaleY(.45) translateX(min(38vw,570px)) rotate(0deg); } 100% { transform:rotate(360deg) scaleY(.45) translateX(min(38vw,570px)) rotate(-360deg); } }
 .carousel-enhanced .carousel-track { position:absolute; inset:0; display:block; transform-style:preserve-3d; transform:translateZ(calc(0px - var(--wheel-radius))); }
 .carousel-enhanced:not(.carousel-in-view) .carousel-track { transform:translateZ(calc(0px - var(--wheel-radius) - 500px)) rotateX(11deg); }
-.carousel-enhanced.carousel-in-view .carousel-track { transition:transform 1.05s cubic-bezier(.13,.77,.22,1); }
-.carousel-enhanced .carousel-slide { position:absolute; top:50%; left:50%; width:var(--card-width); height:auto; translate:-50% -50%; transform-style:preserve-3d; transform:rotateY(var(--angle,0deg)) translateZ(var(--wheel-radius)) rotateY(calc(0deg - var(--angle,0deg) + var(--yaw,0deg))); opacity:var(--slide-opacity,0); transition:transform .8s cubic-bezier(.22,.72,.16,1),opacity .7s ease; backface-visibility:hidden; will-change:transform; cursor:pointer; }
-.carousel-enhanced:not(.carousel-in-view) .carousel-slide { opacity:0; }
+.carousel-enhanced.carousel-in-view .carousel-track { transition:transform 1.2s cubic-bezier(.13,.77,.22,1); }
+/* A single three-dimensional rotating rig; each fixed carriage sits on its circular radius. */
+.carousel-enhanced .carousel-rig { position:absolute; inset:0; display:block; transform-style:preserve-3d; transform:rotateY(var(--wheel-angle,0deg)); transition:transform var(--wheel-duration) var(--wheel-ease); will-change:transform; }
+.carousel-enhanced .carousel-slide { position:absolute; top:50%; left:50%; width:var(--card-width); height:auto; translate:-50% -50%; transform-style:preserve-3d; transform:rotateY(var(--base-angle,0deg)) translateZ(var(--wheel-radius)); cursor:pointer; }
+.carousel-enhanced .carousel-face { position:relative; display:flex; width:100%; transform-style:preserve-3d; transform:rotateY(var(--face-turn,0deg)); transition:transform var(--wheel-duration) var(--wheel-ease); will-change:transform; }
+/* Glass thickness: two dim rear planes, revealed in perspective as each carriage turns. */
+.carousel-enhanced .carousel-face::before,.carousel-enhanced .carousel-face::after { content:""; position:absolute; inset:2px; border-radius:26px; pointer-events:none; background:linear-gradient(145deg,#454545,#161616 45%,#292929); border:1px solid #777; transform:translateZ(-10px); opacity:calc(var(--slide-opacity,1)*.65); }
+.carousel-enhanced .carousel-face::after { inset:4px; transform:translateZ(-18px); background:#151515; border-color:#585858; opacity:calc(var(--slide-opacity,1)*.52); }
+.carousel-enhanced:not(.carousel-in-view) .carousel-face::before,.carousel-enhanced:not(.carousel-in-view) .carousel-face::after,.carousel-enhanced:not(.carousel-in-view) .carousel-slide .project-card { opacity:0; }
 .carousel-enhanced .carousel-slide.is-active { cursor:default; }
-.carousel-enhanced .carousel-slide .project-card { min-height:490px; background:linear-gradient(145deg,#252525,#111 51%,#171717); box-shadow:inset 0 1px 0 #fff3,0 22px 38px #0007; border-color:#575757; }
+.carousel-enhanced .carousel-slide .project-card { min-height:490px; background:linear-gradient(145deg,#252525,#111 51%,#171717); box-shadow:inset 0 1px 0 #fff3,0 22px 38px #0007; border-color:#575757; opacity:var(--slide-opacity,1); filter:brightness(var(--slide-brightness,1)); transition:transform .2s ease-out,opacity var(--wheel-duration) var(--wheel-ease),filter var(--wheel-duration) var(--wheel-ease),border-color .6s,box-shadow .6s; }
 .carousel-enhanced .carousel-slide:not(.is-active) .project-card { pointer-events:none; transform:none; border-color:#363636; }
 .carousel-enhanced .carousel-slide.is-active .project-card { border-color:#858585; box-shadow:inset 0 1px 0 #fff3,0 18px 50px #0009,0 0 30px #fff1; }
 .carousel-enhanced .project-visual { aspect-ratio:2.08; }
@@ -373,10 +384,11 @@ main,.site-footer { position:relative; z-index:1; }
 html:not([data-fx="on"]) *,html:not([data-fx="on"]) *::before,html:not([data-fx="on"]) *::after { animation:none !important; transition:none !important; }
 html:not([data-fx="on"]) { scroll-behavior:auto; }
 html:not([data-fx="on"]) .motion-ready .reveal.is-pending { opacity:1; translate:0 0; }
-html:not([data-fx="on"]) .carousel-enhanced .carousel-slide { opacity:var(--slide-opacity,1); will-change:auto; }
+html:not([data-fx="on"]) .carousel-enhanced .carousel-slide .project-card { opacity:var(--slide-opacity,1); }
+html:not([data-fx="on"]) .carousel-enhanced .carousel-rig,html:not([data-fx="on"]) .carousel-enhanced .carousel-face { will-change:auto; }
 html:not([data-fx="on"]) .carousel-enhanced .carousel-track { transform:translateZ(calc(0px - var(--wheel-radius))); }
 html:not([data-fx="on"]) .artifact { will-change:auto; }
-@media(prefers-reduced-motion:reduce) { .spacefield { display:none !important; }.photo-mask-shape,.photo-mask-outline,.carousel-satellite,.carousel-enhanced .is-active .project-emblem,.orbit,.artifact img { animation:none !important; }.carousel-enhanced .carousel-slide,.carousel-enhanced .carousel-track { transition:none !important; } }
+@media(prefers-reduced-motion:reduce) { .spacefield { display:none !important; }.photo-mask-shape,.photo-mask-outline,.avatar-inlay,.carousel-satellite,.carousel-enhanced .is-active .project-emblem,.orbit,.artifact img { animation:none !important; }.carousel-enhanced .carousel-rig,.carousel-enhanced .carousel-face,.carousel-enhanced .carousel-track,.carousel-enhanced .carousel-slide .project-card { transition:none !important; } }
 @media(forced-colors:active) { .spacefield,.carousel-space { display:none !important; }.fx-toggle,.orbit-button { border:1px solid CanvasText; } }
 /* The only deliberately non-monochrome accent: the owner's SakuraFlow teaser. */
 .sakura-visual { --sakura-pink:#f2a8bf; --sakura-halo:rgba(242,168,191,.14); background:radial-gradient(ellipse 58% 75% at 50% 53%,var(--sakura-halo),transparent 72%),#0b0b0b; color:var(--sakura-pink); }
