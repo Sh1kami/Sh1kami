@@ -2,7 +2,7 @@
 
 ![Shikami — оригинальный монохромный профиль в стиле NFO](assets/profile-nfo.svg)
 
-[![Личное портфолио](assets/link-portfolio.svg)](https://sh1kami.github.io/portfolio/)
+[![Личное портфолио](assets/link-portfolio.svg)](https://sh1kami.github.io/Sh1kami/)
 [![Telegram Shikami](assets/link-telegram.svg)](https://t.me/Sh1kami)
 
 *«Закрой глаза и позволь каплям дождя вылечить твое сердце.»*
@@ -22,7 +22,7 @@
 
 Приложения, веб-проекты и эксперименты с интерфейсами. Мне нравится соединять полезную функциональность с чистым визуальным дизайном.
 
-[Telegram](https://t.me/Sh1kami) · [Портфолио](https://sh1kami.github.io/portfolio/)
+[Telegram](https://t.me/Sh1kami) · [Портфолио](https://sh1kami.github.io/Sh1kami/)
 
 ---
 <div align="center"><sub><code>[ END OF FILE / SHIKAMI ]</code></sub></div>
