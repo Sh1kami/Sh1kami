@@ -93,14 +93,19 @@
     targetX = targetY = 0;
     if (fine.matches && effectsEnabled() && !pointerFrame) pointerFrame = requestAnimationFrame(pointerTick);
   }
+  function updateFxLabel() {
+    const active=effectsEnabled(), quality=root.dataset.fxQuality||'auto';
+    const qualityLabels={auto:'автоматическое качество',lite:'облегчённое качество',minimal:'минимальное качество',static:'статичный фон'};
+    fxButton.hidden=false;fxButton.disabled=reduce.matches||forced.matches;fxButton.setAttribute('aria-pressed',String(active));
+    const label=fxButton.disabled?'Визуальные эффекты отключены системной настройкой доступности':active?`Визуальные эффекты: ${qualityLabels[quality]||qualityLabels.auto}. Выключить`:'Визуальные эффекты выключены. Включить';
+    fxButton.setAttribute('aria-label',label);fxButton.title=label;
+    const text=fxButton.querySelector('span:not(.fx-dot)');if(text)text.textContent=active&&quality==='static'?'FX S':active&&quality!=='auto'?'FX L':'FX';
+  }
+  addEventListener('shikami:quality-change',updateFxLabel);
   function reconfigure() {
     const active = effectsEnabled();
     root.dataset.fx = active ? 'on' : 'off';
-    fxButton.hidden = false;
-    fxButton.disabled = reduce.matches || forced.matches;
-    fxButton.setAttribute('aria-pressed', String(active));
-    const label = fxButton.disabled ? 'Визуальные эффекты отключены системной настройкой доступности' : active ? 'Визуальные эффекты включены. Выключить' : 'Визуальные эффекты выключены. Включить';
-    fxButton.setAttribute('aria-label', label); fxButton.title = label;
+    updateFxLabel();
     resetMotion(); initReveal();
     carouselApi?.reconfigure();
     measure(); scheduleScroll();
@@ -143,8 +148,7 @@
         slide.style.setProperty('--base-angle', `${baseAngles[i]}deg`);
         // Both the rig and local face rotation interpolate continuously with identical easing.
         slide.style.setProperty('--face-turn', `${-baseAngles[i]-wheelAngle-distance*43}deg`);
-        slide.style.setProperty('--slide-opacity', current?'1':'0.82');
-        slide.style.setProperty('--slide-brightness',current?'1':'0.72');
+        slide.style.setProperty('--slide-opacity', current?'1':'0.69');
         slide.classList.toggle('is-active',current);
         slide.setAttribute('role','group');
         slide.setAttribute('aria-roledescription','слайд');
@@ -209,7 +213,7 @@
     viewport.addEventListener('click',event=>{
       if(performance.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();}
     },true);
-    carousel.setAttribute('role','region'); carousel.setAttribute('aria-roledescription','карусель'); carousel.setAttribute('aria-label','Орбита проектов'); carousel.tabIndex=0;
+    carousel.setAttribute('role','region'); carousel.setAttribute('aria-roledescription','карусель'); carousel.setAttribute('aria-label','3D-карусель проектов'); carousel.tabIndex=0;
     controls.hidden=false; heading.hidden=false;
     update(); carousel.classList.add('carousel-enhanced');
     if ('IntersectionObserver' in window) {
@@ -240,7 +244,8 @@
   // Pointer motion is decorative; native keyboard/focus and touch scrolling are not hijacked.
   hero.addEventListener('pointermove', pointerUpdate, { passive: true });
   hero.addEventListener('pointerleave', resetPointer, { passive: true });
-  for (const card of document.querySelectorAll('[data-tilt]')) {
+  // A moving pointer must never destabilize the shared project rig. Only independent cards tilt.
+  for (const card of document.querySelectorAll('[data-tilt]:not(.project-card)')) {
     card.addEventListener('pointermove', event => {
       if (!effectsEnabled() || !fine.matches || event.pointerType !== 'mouse') return;
       const rect = card.getBoundingClientRect();

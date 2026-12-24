@@ -46,7 +46,11 @@ class StaticPortfolio(unittest.TestCase):
         locations=ET.parse(SITE/'sitemap.xml').findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')
         self.assertEqual([loc.text for loc in locations],[CANONICAL])
         self.assertIn('Закрой глаза и позволь каплям дождя вылечить твое сердце.',self.html)
-        self.assertEqual(hashlib.sha256((SITE/'assets/profile-art.jpeg').read_bytes()).hexdigest(),'6ae69e51c908dd858d01b5ebdf69c2b0c219c10bd51a03db8ead0b2b43e8a0ce')
+        self.assertEqual(hashlib.sha256((SITE/'assets/profile-avatar.png').read_bytes()).hexdigest(),'b67e119b2822dacd8b26bc595ab7840d0f975bdd38798357ed3eef8540f2edd1')
+        self.assertEqual(hashlib.sha256((SITE/'assets/profile-banner.png').read_bytes()).hexdigest(),'dc4285387267110bab487226424ef6ea8eb891f188e606f82ef85432710484ce')
+        self.assertIn('data-art="separate"',self.html)
+        self.assertNotIn('profile-art.jpeg',self.html)
+        self.assertFalse((SITE/'assets/profile-art.jpeg').exists())
 
     def test_only_two_public_project_links_and_teaser(self):
         expected={'https://github.com/Sh1kami','https://t.me/Sh1kami','https://sh1kami.github.io/NEXORA/',
@@ -82,6 +86,9 @@ class StaticPortfolio(unittest.TestCase):
                 self.assertEqual(match.group(1),match.group(2));self.assertEqual(match.group(2),match.group(3))
         self.assertIn('prefers-reduced-motion',css);self.assertIn('@keyframes photo-morph',css)
         self.assertIn('transform-style:preserve-3d',css);self.assertIn('translateZ(var(--wheel-radius))',css)
-        self.assertLess(sum(f.stat().st_size for f in SITE.rglob('*') if f.is_file()),285_000)
+        art={'profile-avatar.png','profile-banner.png'}
+        files=[f for f in SITE.rglob('*') if f.is_file()]
+        self.assertLess(sum(f.stat().st_size for f in files if f.name not in art),285_000)
+        self.assertLess(sum(f.stat().st_size for f in files),6_000_000)
 
 if __name__=='__main__':unittest.main()

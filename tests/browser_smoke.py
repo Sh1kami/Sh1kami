@@ -26,8 +26,8 @@ def open_page(browser,url,**kwargs):
     page.goto(url,wait_until='networkidle')
     assert page.locator('h1').inner_text()=='Shikami.'
     assert page.locator('.hero-subtitle').inner_text()=='Закрой глаза и позволь каплям дождя вылечить твое сердце.'
-    assert 'profile-art.jpeg' in page.locator('.portrait-banner').evaluate('(el)=>getComputedStyle(el).backgroundImage')
-    assert page.locator('.avatar').evaluate('(el)=>el.complete && el.naturalWidth===736')
+    assert page.locator('.profile-banner-image').evaluate('(el)=>el.complete && el.naturalWidth===1983 && el.naturalHeight===793')
+    assert page.locator('.avatar').evaluate('(el)=>el.complete && el.naturalWidth===1254 && el.naturalHeight===1254')
     assert page.locator('.carousel-slide').count()==3
     assert page.locator('.interest-card').count()==3
     assert page.locator('.music-list li').count()==6
