@@ -129,13 +129,50 @@ export function mountPortfolioInteractions(){
     const viewport = carousel.querySelector('.carousel-viewport');
     const rig = carousel.querySelector('.carousel-rig');
     const slides = [...carousel.querySelectorAll('.carousel-slide')];
+    const sideButtons=slides.map(slide=>slide.querySelector('.carousel-side-select'));
     const controls = carousel.querySelector('.carousel-controls');
     const heading = carousel.querySelector('.carousel-heading');
     const status = carousel.querySelector('.carousel-status');
     const number = carousel.querySelector('.carousel-number');
     const dots = [...carousel.querySelectorAll('.carousel-dot')];
     const count = slides.length;
-    if (count < 2 || dots.length !== count) return null;
+    if (count < 2 || dots.length !== count || sideButtons.some(button=>!button)) return null;
+    // A 3D face is counter-rotated independently of its carriage. Chromium's
+    // native hit test clips some of that visibly painted face against the
+    // underlying carriage, making a large portion of an exposed card
+    // unclickable. Measure the real projected corners ONLY on a click.
+    // Zero-size probes never draw, affect layout, or receive pointer events.
+    const faceProbes=slides.map(slide=>{
+      const face=slide.querySelector('.carousel-face');
+      return [[0,0],[100,0],[100,100],[0,100]].map(([x,y])=>{
+        const probe=document.createElement('i');
+        probe.className='carousel-face-probe';
+        probe.setAttribute('aria-hidden','true');
+        probe.style.left=`${x}%`;probe.style.top=`${y}%`;
+        face.append(probe);
+        return probe;
+      });
+    });
+    function projectedFace(index,x,y){
+      const vertices=faceProbes[index].map(probe=>{
+        const rect=probe.getBoundingClientRect();
+        return [rect.x,rect.y];
+      });
+      if(!vertices.every(([a,b])=>Number.isFinite(a)&&Number.isFinite(b)))return null;
+      let sign=0,area=0;
+      for(let i=0;i<vertices.length;i++){
+        const [ax,ay]=vertices[i],[bx,by]=vertices[(i+1)%vertices.length];
+        area+=ax*by-bx*ay;
+        const cross=(bx-ax)*(y-ay)-(by-ay)*(x-ax);
+        if(Math.abs(cross)<.1)continue;
+        const direction=Math.sign(cross);
+        if(sign&&direction!==sign)return null;
+        sign=direction;
+      }
+      // An edge-on / effectively invisible face is not a click target.
+      return sign&&Math.abs(area)>8?{index,area:Math.abs(area)}:null;
+    }
+
     const step = 360/count;
     const baseAngles = slides.map((_,i) => i*step);
     let wheelAngle = 0, active = 0;
@@ -164,8 +201,12 @@ export function mountPortfolioInteractions(){
         slide.setAttribute('role','group');
         slide.setAttribute('aria-roledescription','слайд');
         slide.setAttribute('aria-label',`${i+1} из ${count}: ${slide.dataset.name}`);
-        slide.setAttribute('aria-hidden',String(!current));
+        // Expose the side button as an accessible alternate control, not
+        // the inactive project's links/content. The selected article is the
+        // only one operable; no-JS still renders every original article.
+        article.setAttribute('aria-hidden',String(!current));
         article.inert=!current;
+        sideButtons[i].hidden=current;
         if (!('inert' in HTMLElement.prototype)) article.querySelectorAll('a, button').forEach(el=>{ if(current)el.removeAttribute('tabindex');else el.setAttribute('tabindex','-1'); });
         if(current) dots[i].setAttribute('aria-current','true'); else dots[i].removeAttribute('aria-current');
       });
@@ -178,7 +219,10 @@ export function mountPortfolioInteractions(){
       index=normalize(index);
       if(index===active)return;
       const previous=slides[active];
-      const restoreFocus=previous.contains(document.activeElement);
+      // Clicking or pressing Enter on the chosen side button hides it on
+      // promotion. Return focus to the carousel instead of losing it.
+      const focus=document.activeElement;
+      const restoreFocus=previous.contains(focus)||sideButtons[index]===focus;
       let offset=normalize(index-active);
       if(offset>count/2)offset-=count;
       wheelAngle-=offset*step;
@@ -188,8 +232,11 @@ export function mountPortfolioInteractions(){
     listen(carousel.querySelector('.orbit-prev'),'click',()=>select(active-1));
     listen(carousel.querySelector('.orbit-next'),'click',()=>select(active+1));
     dots.forEach((button,i)=>listen(button,'click',()=>select(i)));
-    slides.forEach((slide,i)=>listen(slide,'click',()=>{
-      if(performance.now()<suppressClickUntil)return;
+    sideButtons.forEach((button,i)=>listen(button,'click',event=>{
+      // Native Enter/Space and assistive-technology activations have no
+      // pointer coordinate. Actual pointer clicks use projected hit testing
+      // below, including points the browser incorrectly attributes to the rig.
+      if(event.detail!==0||performance.now()<suppressClickUntil)return;
       if(i!==active)select(i);
     }));
     listen(carousel,'keydown',event=>{
@@ -222,8 +269,11 @@ export function mountPortfolioInteractions(){
     }
     listen(viewport,'pointerdown',event=>{
       if(event.pointerType!=='mouse'||event.button!==0||!event.isPrimary||
-          event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
-          event.target.closest('a,button,input,select,textarea,[contenteditable]'))return;
+          event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+      const interactive=event.target.closest('a,button,input,select,textarea,[contenteditable]');
+      // Side selectors accept both a stationary press-to-select and a real
+      // drag. Other interactive controls retain their native click behavior.
+      if(interactive&&!interactive.classList.contains('carousel-side-select'))return;
       mouseDrag={id:event.pointerId,x:event.clientX,y:event.clientY,active:false,angle:0,
         pxPerStep:Math.max(135,Math.min(410,viewport.clientWidth*.32))};
     });
@@ -275,7 +325,37 @@ export function mountPortfolioInteractions(){
       if(Math.abs(wheelDistance)>=50){select(active+(wheelDistance>0?1:-1));wheelDistance=0;lastWheel=performance.now();}
     },{passive:false});
     listen(viewport,'click',event=>{
-      if(performance.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();}
+      if(performance.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();return;}
+      if(event.detail===0||event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return;
+      const interactive=event.target.closest('a,button,input,select,textarea,[contenteditable]');
+      const sideButton=interactive?.classList.contains('carousel-side-select');
+      // Do not intercept real project actions or other native controls.
+      if(interactive&&!sideButton)return;
+      const x=event.clientX,y=event.clientY;
+      // The center face is foreground and occludes the side faces. Its
+      // content and native links must never become a side-card selection.
+      if(projectedFace(active,x,y)){
+        if(sideButton){event.preventDefault();event.stopImmediatePropagation();}
+        return;
+      }
+      const candidates=[];
+      slides.forEach((slide,index)=>{
+        if(index===active)return;
+        const face=projectedFace(index,x,y);
+        if(face)candidates.push(face);
+      });
+      if(!candidates.length){
+        if(sideButton){event.preventDefault();event.stopImmediatePropagation();}
+        return;
+      }
+      // At rest side faces cannot overlap in the exposed region; during an
+      // interpolation use the native hit if possible, then the larger (nearer)
+      // projected face. No transforms are changed except the existing select.
+      const nativeIndex=slides.indexOf(event.target.closest('.carousel-slide'));
+      const chosen=candidates.find(item=>item.index===nativeIndex)||
+        candidates.reduce((best,item)=>item.area>best.area?item:best);
+      event.preventDefault();event.stopImmediatePropagation();
+      select(chosen.index);carousel.focus({preventScroll:true});
     },true);
     carousel.setAttribute('role','region'); carousel.setAttribute('aria-roledescription','карусель'); carousel.setAttribute('aria-label','3D-карусель проектов'); carousel.tabIndex=0;
     controls.hidden=false; heading.hidden=false;
@@ -289,7 +369,7 @@ export function mountPortfolioInteractions(){
     }else carousel.classList.add('carousel-in-view','carousel-visible');
     return {
       reconfigure(){settleDrag(true);if(!effectsEnabled())carousel.classList.add('carousel-in-view');},
-      dispose(){settleDrag(true);}
+      dispose(){settleDrag(true);faceProbes.flat().forEach(probe=>probe.remove());}
     };
   }
   carouselApi=makeCarousel();

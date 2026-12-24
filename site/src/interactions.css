@@ -15,6 +15,24 @@
 .carousel-enhanced .carousel-viewport.is-grabbing .carousel-rig,
 .carousel-enhanced .carousel-viewport.is-grabbing .carousel-face { transition:none !important; }
 
+/* The visible front face is counter-rotated independently of its carriage.
+   Its transparent selection button shares that exact plane rather than
+   relying on the carriage's inaccurate bounding box. The active article
+   keeps all native links; the two inactive articles remain inert. */
+/* Measurement-only markers on each front face, never in the a11y tree. */
+.carousel-face-probe { position:absolute; width:0; height:0; pointer-events:none; opacity:0; }
+.carousel-side-select { display:none; }
+.carousel-enhanced .carousel-slide:not(.is-active) .carousel-side-select:not([hidden]) {
+  display:block; position:absolute; inset:0; z-index:1;
+  width:100%; height:100%; min-width:0; padding:0; border:0;
+  border-radius:26px; background:transparent; box-shadow:none;
+  transform:translateZ(1px); pointer-events:auto; cursor:pointer;
+}
+.carousel-enhanced .carousel-side-select:focus-visible {
+  outline:2px solid #fff; outline-offset:-3px;
+}
+.carousel-side-select[hidden] { display:none !important; }
+
 /* Each lower card has its own motion language, all transform/opacity only.
    Additional layers are Auto-only; Lite keeps a single, slow core motion.
    Minimal/Static, reduced motion, hidden tabs and offscreen cards stop them. */

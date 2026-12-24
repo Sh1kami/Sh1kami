@@ -54,11 +54,12 @@ def check(result):
 
 def active(page,index):
     page.wait_for_function(f'document.querySelector("#project-carousel").dataset.active === "{index}"',timeout=4500)
-    assert page.locator('.carousel-slide[aria-hidden="false"]').count()==1
-    assert page.locator('.carousel-slide').nth(index).get_attribute('aria-hidden')=='false'
+    assert page.locator('.carousel-slide article[aria-hidden="false"]').count()==1
+    assert page.locator('.carousel-slide').nth(index).locator('article').get_attribute('aria-hidden')=='false'
     for i in range(3):
         assert page.locator('.carousel-slide').nth(i).locator('article').evaluate('(el)=>el.inert')==(i!=index)
     assert page.locator(f'.carousel-dot[data-to="{index}"]').get_attribute('aria-current')=='true'
+    assert page.locator('.carousel-side-select:not([hidden])').count()==2
 
 def show_orbit(page):
     page.locator('.scroll-link').click();page.wait_for_function("location.hash === '#projects'")
@@ -169,6 +170,7 @@ def main():
             result=open_page(browser,url,viewport={'width':390,'height':844},java_script_enabled=False,is_mobile=True,has_touch=True);page=result[0]
             assert page.locator('.carousel-enhanced').count()==0 and page.locator('.carousel-slide').count()==3
             assert page.locator('.carousel-controls').is_hidden();assert page.locator('.spacefield').is_hidden()
+            assert page.locator('.carousel-side-select:not([hidden])').count()==0
             assert page.locator('.carousel-slide').last.evaluate('(el)=>getComputedStyle(el).opacity')=='1'
             assert page.locator('.project-card a').count()==4
             anchor=page.locator('.scroll-link').bounding_box();page.touchscreen.tap(anchor['x']+anchor['width']/2,anchor['y']+anchor['height']/2);page.wait_for_timeout(300)

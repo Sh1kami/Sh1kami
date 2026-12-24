@@ -27,7 +27,8 @@ def screenshot(page,name):
         OUT.mkdir(parents=True,exist_ok=True);page.screenshot(path=str(OUT/f'{name}.png'))
 
 def setup(browser,url,throttle=None,**kwargs):
-    page=browser.new_page(viewport={'width':1440,'height':900},device_scale_factor=1,**kwargs)
+    viewport=kwargs.pop('viewport',{'width':1440,'height':900})
+    page=browser.new_page(viewport=viewport,device_scale_factor=1,**kwargs)
     logs=[];requests=[]
     page.on('pageerror',lambda error:logs.append(str(error)))
     page.on('console',lambda msg:logs.append(msg.text) if msg.type=='error' else None)
@@ -54,6 +55,10 @@ def activate(page,index):
     page.wait_for_function(f'document.querySelector("#project-carousel").dataset.active==="{index}"',timeout=8000)
     assert page.locator('.carousel-slide.is-active').count()==1
     assert page.locator('.carousel-slide').nth(index).locator('article').evaluate('(el)=>!el.inert')
+    assert page.locator('.carousel-slide article[aria-hidden="false"]').count()==1
+    assert page.locator('.carousel-slide article[aria-hidden="true"]').count()==2
+    assert page.locator('.carousel-side-select:not([hidden])').count()==2
+    assert page.locator('.carousel-slide.is-active .carousel-side-select').is_hidden()
     assert page.locator(f'.carousel-dot[data-to="{index}"]').get_attribute('aria-current')=='true'
 
 def settle(page):
@@ -70,11 +75,118 @@ def show_carousel(page):
 def angle(page):
     return float(page.locator('.carousel-rig').evaluate("(el)=>parseFloat(el.style.getPropertyValue('--wheel-angle'))"))
 
-def drag(page,direction,expect_preview=True,cancel=False):
+def exposed_side_point(page,index):
+    # Independent sample of the actually projected quadrilateral. Prefer an
+    # exposed point where Chromium still reports empty rig underneath, which
+    # proves the coordinate fallback (not merely the native button) works.
+    result=page.evaluate("""index=>{
+      const viewport=document.querySelector('.carousel-viewport').getBoundingClientRect();
+      const slides=[...document.querySelectorAll('.carousel-slide')];
+      const active=slides.find(s=>s.classList.contains('is-active')),slide=slides[index];
+      const button=slide.querySelector('.carousel-side-select');
+      const points=s=>[...s.querySelectorAll('.carousel-face-probe')].map(probe=>{
+        const r=probe.getBoundingClientRect();return [r.x,r.y];
+      });
+      const polygon=points(slide),front=points(active),box=button.getBoundingClientRect();
+      function inside(vertices,x,y){
+        let sign=0;
+        for(let i=0;i<vertices.length;i++){
+          const [ax,ay]=vertices[i],[bx,by]=vertices[(i+1)%vertices.length];
+          const product=(bx-ax)*(y-ay)-(by-ay)*(x-ax);
+          if(Math.abs(product)<.01)continue;
+          const next=Math.sign(product);
+          if(sign&&next!==sign)return false;
+          sign=next;
+        }
+        return !!sign;
+      }
+      const candidates=[];
+      const left=Math.max(viewport.left,box.left,0),right=Math.min(viewport.right,box.right,innerWidth);
+      const top=Math.max(viewport.top,box.top,85),bottom=Math.min(viewport.bottom,box.bottom,innerHeight);
+      const activeBox=active.querySelector('.carousel-face').getBoundingClientRect();
+      for(let x=Math.ceil(left+2);x<right-1;x+=Math.max(2,Math.floor((right-left)/54))){
+        for(let y=Math.ceil(top+8);y<bottom-5;y+=Math.max(6,Math.floor((bottom-top)/13))){
+          if(!inside(polygon,x,y)||inside(front,x,y))continue;
+          const hit=document.elementFromPoint(x,y),native=hit?.closest('.carousel-side-select')===button;
+          // Ignore an actual foreground link, and prefer a location which
+          // demonstrably falls through the buggy native 3D hit testing.
+          if(hit?.closest('a'))continue;
+          const distance=x<activeBox.left?activeBox.left-x:x-activeBox.right;
+          candidates.push({point:[x,y],native,distance:Math.abs(distance),mid:Math.abs(y-(top+bottom)*.5)});
+        }
+      }
+      candidates.sort((a,b)=>Number(a.native)-Number(b.native)||a.distance-b.distance||a.mid-b.mid);
+      return {point:candidates[0]?.point,native:candidates[0]?.native,visible:candidates.length,fallthrough:candidates.filter(item=>!item.native).length};
+    }""",index)
+    assert result['point'] is not None and result['visible']>0,(index,result)
+    return result
+
+def click_side(page,index,touch=False):
+    result=exposed_side_point(page,index)
+    if touch:page.touchscreen.tap(*result['point'])
+    else:page.mouse.click(*result['point'])
+    activate(page,index)
+    settle(page)
+    return result
+
+def desktop_side_selection(page):
+    # Use a coordinate just beyond the active card's edge, where the old
+    # carriage hit-testing often fell through to the empty carousel rig.
+    coverage=[exposed_side_point(page,index) for index in (1,2)]
+    assert all(sample['fallthrough']>10 and not sample['native'] for sample in coverage),coverage
+    page.evaluate("""()=>{
+      window.qaProjectActions=[];
+      document.addEventListener('click',event=>{
+        const link=event.target.closest('.project-card a');
+        if(link&&!event.defaultPrevented){event.preventDefault();window.qaProjectActions.push(link.href);}
+      });
+    }""")
+    click_side(page,1)
+    assert page.evaluate('window.qaProjectActions')==[]
+    # Real active project links still receive normal native click events;
+    # prevent outbound navigation in this local-only test.
+    page.locator('.carousel-slide.is-active .primary-link').click()
+    assert page.evaluate('window.qaProjectActions')==['https://github.com/Sh1kami/VEXORA/releases']
+    click_side(page,2)
+    target=page.get_by_role('button',name='Переместить NEXORA в центр',exact=True)
+    target.focus();page.keyboard.press('Enter');activate(page,0);settle(page)
+    assert page.evaluate("document.activeElement.id==='project-carousel'")
+    target=page.get_by_role('button',name='Переместить SakuraFlow в центр',exact=True)
+    target.focus();page.keyboard.press('Space');activate(page,2);settle(page)
+    assert page.evaluate("document.activeElement.id==='project-carousel'")
+    click_side(page,0)
+    assert page.evaluate('window.qaProjectActions')==['https://github.com/Sh1kami/VEXORA/releases']
+    print('PASS exposed left/right face real clicks, keyboard Enter/Space, focus and active-only project actions',coverage)
+
+def side_modes_smoke(browser,url):
+    for width,height,kwargs in [
+        (390,844,{'is_mobile':True,'has_touch':True}),
+        (320,710,{'is_mobile':True,'has_touch':True}),
+        (1440,900,{'reduced_motion':'reduce'}),
+    ]:
+        page,logs,requests,cdp,_=setup(browser,url,viewport={'width':width,'height':height},**kwargs)
+        show_carousel(page);activate(page,0)
+        touch=kwargs.get('has_touch',False)
+        if width>=1000:assert page.locator('html').get_attribute('data-fx')=='off'
+        click_side(page,1,touch=touch)
+        click_side(page,0,touch=touch)
+        verify(page,logs,requests);page.close()
+        print(f'PASS exposed side selection {width}x{height} '+('native touch tap' if touch else 'reduced motion'))
+    page,logs,requests,cdp,_=setup(browser,url)
+    show_carousel(page);activate(page,0)
+    page.evaluate("document.documentElement.dataset.fxQuality='static'")
+    click_side(page,2);click_side(page,0)
+    page.locator('.fx-toggle').click()
+    assert page.locator('html').get_attribute('data-fx')=='off'
+    click_side(page,1)
+    verify(page,logs,requests);page.close()
+    print('PASS exposed faces in adaptive Static and explicit FX-off')
+
+def drag(page,direction,expect_preview=True,cancel=False,start=None):
     viewport=page.locator('.carousel-viewport')
     current=page.locator('.carousel-slide.is-active .project-visual').bounding_box();assert current
     # Press noninteractive visual artwork, not a real outbound link.
-    x=current['x']+current['width']*.5;y=current['y']+current['height']*.56
+    x,y=start or (current['x']+current['width']*.5,current['y']+current['height']*.56)
     before=angle(page);active=page.locator('#project-carousel').get_attribute('data-active')
     width=viewport.bounding_box()['width'];distance=min(320,max(130,width*.24))
     page.mouse.move(x,y);page.mouse.down()
@@ -104,6 +216,7 @@ def main():
             browser=p.chromium.launch(**launch)
             page,logs,requests,cdp,elapsed=setup(browser,url)
             show_carousel(page);activate(page,0)
+            desktop_side_selection(page)
             card=page.locator('.carousel-slide.is-active .project-card')
             before=card.bounding_box()
             matrix=card.evaluate('(el)=>getComputedStyle(el).transform')
@@ -113,7 +226,11 @@ def main():
                 assert all(abs(after[key]-before[key])<1.0 for key in ('x','y','width','height')),(before,after)
                 assert card.evaluate('(el)=>getComputedStyle(el).transform')==matrix
             print('PASS project pointer hover has zero transform/box drift')
-            drag(page,-1);activate(page,1);settle(page)
+            # Begin on the opposite inactive selector, then drag left. If a
+            # residual click fires for SakuraFlow it would incorrectly select
+            # index 2 instead of the intended drag result 1.
+            drag(page,-1,start=exposed_side_point(page,2)['point']);activate(page,1);settle(page)
+            assert page.evaluate('window.qaProjectActions')==['https://github.com/Sh1kami/VEXORA/releases']
             drag(page,1);activate(page,0);settle(page)
             drag(page,1);activate(page,2);settle(page);screenshot(page,'react-drag-sakura')
             drag(page,-1);activate(page,0);settle(page)
@@ -165,6 +282,8 @@ def main():
             drag(page,-1,expect_preview=False);activate(page,1)
             verify(page,logs,requests);page.close()
             print('PASS distinct lower animations, offscreen/Minimal/Static pause, FX-off drag snap')
+
+            side_modes_smoke(browser,url)
 
             # Real browser with a deliberately slowed renderer: never force a
             # specific adaptive level on fast hardware; the reported level and

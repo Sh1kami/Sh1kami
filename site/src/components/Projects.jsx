@@ -82,7 +82,9 @@ function ProjectSlide({project}){
     <div className="carousel-face"><article className="project-card glass">
       <Artwork />
       {project.teaser?<TeaserContent project={project}/>:<ProjectContent project={project}/>}
-    </article></div>
+    </article>
+      <button type="button" className="carousel-side-select" aria-label={`Переместить ${project.name} в центр`} hidden />
+    </div>
   </div>;
 }
 function ProjectCarousel(){return (
