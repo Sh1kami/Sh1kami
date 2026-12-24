@@ -12,6 +12,11 @@ OUT=Path(environ['PORTFOLIO_SCREENSHOTS']) if 'PORTFOLIO_SCREENSHOTS' in environ
 
 class QuietHandler(SimpleHTTPRequestHandler):
     def log_message(self,*args):pass
+    def do_GET(self):
+        if not urlsplit(self.path).path.startswith('/Sh1kami/'):
+            self.send_error(404);return
+        self.path=self.path.removeprefix('/Sh1kami')
+        super().do_GET()
 
 def shot(page,name):
     if OUT:
@@ -20,6 +25,7 @@ def shot(page,name):
 def open_page(browser,url,**kwargs):
     page=browser.new_page(device_scale_factor=1,**kwargs);errors=[];failed=[];requests=[]
     page.on('pageerror',lambda error:errors.append(str(error)))
+    page.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
     page.on('response',lambda response:failed.append(response.url) if response.status>=400 else None)
     page.on('requestfailed',lambda request:failed.append(request.url))
     page.on('request',lambda request:requests.append(request.url))
@@ -28,7 +34,12 @@ def open_page(browser,url,**kwargs):
     assert page.locator('.hero-subtitle').inner_text()=='Закрой глаза и позволь каплям дождя вылечить твое сердце.'
     assert page.locator('.profile-banner-image').evaluate('(el)=>el.complete && el.naturalWidth===1983 && el.naturalHeight===793')
     assert page.locator('.avatar').evaluate('(el)=>el.complete && el.naturalWidth===1254 && el.naturalHeight===1254')
+    assert page.locator('.profile-banner-image').evaluate("(el)=>el.currentSrc.endsWith('profile-banner.webp')")
+    assert page.locator('.avatar').evaluate("(el)=>el.currentSrc.endsWith('profile-avatar.webp')")
+    assert not any(urlsplit(request).path.endswith(('profile-banner.png','profile-avatar.png')) for request in requests),requests
     assert page.locator('.carousel-slide').count()==3
+    assert page.locator('.artifact,.orbit-field,.carousel-ring,.carousel-satellite,.project-card[data-tilt],.hud-module,.trace-module,.portrait-scan,#portrait-trace,#hud-core').count()==0
+    assert page.locator('canvas').count()==1
     assert page.locator('.interest-card').count()==3
     assert page.locator('.music-list li').count()==6
     assert page.locator('.teaser-slide a').count()==0
@@ -38,6 +49,7 @@ def check(result):
     page,errors,failed,requests=result
     assert not errors and not failed,(errors,failed)
     assert all(urlsplit(x).hostname=='127.0.0.1' for x in requests),requests
+    assert not any('islands-client-' in urlsplit(x).path for x in requests), 'static page loaded React island runtime'
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
 
 def active(page,index):
@@ -77,22 +89,26 @@ def swipe(page):
     client.detach()
 
 def main():
-    server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(ROOT)));Thread(target=server.serve_forever,daemon=True).start()
-    url=f'http://127.0.0.1:{server.server_port}/site/'
+    server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(ROOT/'site'/'dist')));Thread(target=server.serve_forever,daemon=True).start()
+    url=f'http://127.0.0.1:{server.server_port}/Sh1kami/'
     try:
         with sync_playwright() as p:
             args={'args':['--disable-dev-shm-usage']}
             if environ.get('CHROMIUM_EXECUTABLE'):args['executable_path']=environ['CHROMIUM_EXECUTABLE']
             browser=p.chromium.launch(**args)
             result=open_page(browser,url,viewport={'width':1440,'height':900});page=result[0]
-            page.wait_for_function("document.querySelector('#spacefield').dataset.running==='true' && Number(document.querySelector('#spacefield').dataset.frames)>=16",timeout=12000)
-            frames=int(page.locator('#spacefield').get_attribute('data-frames'))
-            d1=page.locator('.photo-mask-shape').evaluate('(el)=>getComputedStyle(el).d')
-            page.wait_for_function(f"Number(document.querySelector('#spacefield').dataset.frames)>{frames}",timeout=12000)
-            d2=page.locator('.photo-mask-shape').evaluate('(el)=>getComputedStyle(el).d')
-            assert d1!=d2 and 'path(' in d2
+            page.wait_for_function("Number(document.querySelector('#spacefield').dataset.frames)>=12 || document.querySelector('#spacefield').dataset.frozen==='true'",timeout=18000)
+            frames=int(page.locator('#spacefield').get_attribute('data-frames') or '0')
+            transform=page.locator('.avatar-inlay').evaluate('(el)=>getComputedStyle(el).transform')
+            page.wait_for_function("document.querySelector('#spacefield').dataset.ambientPortrait==='ready' && Number(document.querySelector('#spacefield').dataset.ambientGlyphs)>20",timeout=12000)
+            page.wait_for_function(f"Number(document.querySelector('#spacefield').dataset.frames)>{frames} || document.querySelector('#spacefield').dataset.frozen==='true'",timeout=18000)
+            if page.locator('#spacefield').get_attribute('data-frozen')!='true':
+                assert page.locator('.avatar-inlay').evaluate('(el)=>getComputedStyle(el).transform')!=transform
+            else:
+                assert page.locator('#spacefield').get_attribute('data-running')=='false'
+            assert page.locator('.avatar').evaluate('(el)=>getComputedStyle(el).transform')=='none'
             assert 'portrait-photo-mask' in page.locator('.avatar-crop').evaluate('(el)=>getComputedStyle(el).clipPath')
-            assert page.locator('#spacefield').evaluate('(el)=>el.width*el.height<=3110000')
+            assert page.locator('#spacefield').evaluate('(el)=>el.width*el.height<=2002000')
             page.keyboard.press('Tab');assert page.evaluate('document.activeElement.classList.contains("skip-link")')
             page.keyboard.press('Tab');assert page.evaluate('document.activeElement.classList.contains("nav-brand")')
             page.evaluate('document.activeElement.blur()');shot(page,'desktop-hero')
@@ -104,7 +120,7 @@ def main():
             shot(page,'desktop-carousel')
             page.locator('.orbit-next').click();active(page,1);page.wait_for_timeout(1000);shot(page,'desktop-vexora')
             page.locator('.orbit-next').click();active(page,2);page.wait_for_timeout(1000)
-            assert page.locator('.sakura-flower').evaluate('(el)=>getComputedStyle(el).animationPlayState')=='running'
+            assert page.locator('.sakura-flower').evaluate('(el)=>getComputedStyle(el).animationPlayState')==('paused' if page.locator('html').get_attribute('data-fx-quality')=='static' else 'running')
             shot(page,'desktop-sakura')
             page.locator('.orbit-prev').click();active(page,1)
             page.locator('.carousel-dot[data-to="0"]').click();active(page,0)
@@ -121,14 +137,15 @@ def main():
             page.evaluate("window.scrollTo({top:scrollY+document.querySelector('.music-panel').getBoundingClientRect().top-110,behavior:'instant'})");page.wait_for_timeout(650);shot(page,'desktop-music')
             page.locator('.fx-toggle').click();assert page.locator('html').get_attribute('data-fx')=='off'
             assert page.locator('#spacefield').get_attribute('data-running')=='false'
-            assert page.locator('.photo-mask-shape').evaluate('(el)=>getComputedStyle(el).animationName')=='none'
+            assert page.locator('.avatar-inlay').evaluate('(el)=>getComputedStyle(el).animationName')=='none'
+            assert page.locator('.trace-module,.hud-module').count()==0
             page.reload(wait_until='networkidle');assert page.locator('html').get_attribute('data-fx')=='off'
             page.locator('.fx-toggle').click();assert page.locator('html').get_attribute('data-fx')=='on'
-            check(result);page.close();print('PASS desktop: live Canvas frames, real photo morph, keyboard, native/horizontal wheel, 3D orbit, teaser, interests, FX persistence')
+            check(result);page.close();print('PASS desktop: single Canvas wave motion, cached ambient ASCII portrait, no box widgets, keyboard, native/horizontal wheel, 3D orbit, teaser, interests, FX persistence')
 
             for name,size in [('mobile',(390,844)),('narrow-mobile',(320,710)),('wide',(2560,1080)),('ultrawide',(3440,1440))]:
                 mobile='mobile' in name;result=open_page(browser,url,viewport={'width':size[0],'height':size[1]},is_mobile=mobile,has_touch=mobile);page=result[0]
-                page.wait_for_timeout(1250);assert page.locator('#spacefield').evaluate('(el)=>el.width*el.height<=3110000')
+                page.wait_for_function("Number(document.querySelector('#spacefield').dataset.frames)>=12||document.querySelector('#spacefield').dataset.frozen==='true'",timeout=20000);assert page.locator('#spacefield').evaluate('(el)=>el.width*el.height<=2002000')
                 shot(page,f'{name}-hero');show_orbit(page);active(page,0);shot(page,f'{name}-carousel')
                 if mobile:
                     assert page.evaluate('matchMedia("(pointer: coarse)").matches')
@@ -142,7 +159,8 @@ def main():
             result=open_page(browser,url,viewport={'width':1440,'height':900},reduced_motion='reduce');page=result[0]
             assert page.locator('html').get_attribute('data-fx')=='off'
             assert page.locator('.fx-toggle').is_disabled();assert page.locator('#spacefield').get_attribute('data-running')=='false'
-            assert page.locator('.photo-mask-shape').evaluate('(el)=>getComputedStyle(el).animationName')=='none'
+            assert page.locator('.avatar-inlay').evaluate('(el)=>getComputedStyle(el).animationName')=='none'
+            assert page.locator('.trace-module,.hud-module').count()==0
             assert page.evaluate('getComputedStyle(document.documentElement).scrollBehavior')=='auto'
             show_orbit(page);page.locator('.orbit-next').click();active(page,1);page.locator('.orbit-next').click();active(page,2)
             assert page.locator('.sakura-flower').evaluate('(el)=>getComputedStyle(el).animationName')=='none'

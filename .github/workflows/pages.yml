@@ -20,16 +20,37 @@ jobs:
       pages: read
     steps:
       - uses: actions/checkout@v4
-      - name: Validate static site and links
-        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
-      - name: Check JavaScript syntax
-        run: node --check site/script.js && node --check site/space.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Install pinned dependencies
+        run: npm --prefix site ci --ignore-scripts --no-audit --no-fund
+      - name: Build and prerender portfolio
+        run: npm --prefix site run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned image-verification and browser-test tooling
+        run: |
+          python -m pip install Pillow==13.0.0 playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Validate React content and static Pages artifact
+        run: |
+          npm --prefix site run check
+          python3 -m unittest discover -s tests -p 'test_*.py' -v
+          node --check site/script.js && node --check site/space.js
+      - name: Browser and adaptive performance smoke
+        run: |
+          python tests/browser_smoke.py
+          python tests/interaction_performance.py
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
         uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: site/dist
 
   deploy:
     needs: validate

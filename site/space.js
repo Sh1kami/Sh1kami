@@ -1,7 +1,9 @@
-/* Original black/white reference-inspired data surfaces and HUD traces.
+/* Original black/white reference-inspired data surfaces and ambient portrait texture.
    No celestial objects, imported media, audio, network calls or shader dependencies. */
-(() => {
+export function mountSpacefield(){
   'use strict';
+  const lifecycle=new AbortController();
+  const listen=(target,type,callback,options={})=>target.addEventListener(type,callback,{...options,signal:lifecycle.signal});
   const canvas=document.getElementById('spacefield');
   const ctx=canvas?.getContext('2d',{alpha:true});
   if(!ctx||typeof Path2D!=='function')return;
@@ -9,24 +11,20 @@
   const mobileQuery=matchMedia('(pointer: coarse), (max-width: 620px)');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const forced=matchMedia('(forced-colors: active)');
-  const trace=document.getElementById('portrait-trace');
-  const core=document.getElementById('hud-core');
-  const traceCtx=trace?.getContext('2d',{alpha:true});
-  const coreCtx=core?.getContext('2d',{alpha:true});
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   const TAU=Math.PI*2;
   const digits='0187018701870187';
   let width=0,height=0,scale=1,mobile=false,frame=0,previous=0,time=0,rendered=0,running=false;
-  let mouseX=0,mouseY=0,targetX=0,targetY=0,scrollPhase=0,lastSmall=-10;
-  let traceSize=0,coreW=0,coreH=0,traceSamples=null;
+  let mouseX=0,mouseY=0,targetX=0,targetY=0,scrollPhase=0;
+  let ambientPortrait=null,portraitSource=null;
   const glyphCols=36,glyphRows=36;
   const dotsAlpha=[.055,.105,.18,.29,.42,.57,.74];
   // Auto quality is decided by sustained measured animation/draw cost, not hardware names or UA.
   const profiles=[
-    {name:'auto',fps:30,mobileFps:24,budget:2000000,mobileBudget:570000,cols:91,rows:46,mCols:40,mRows:25,foldCols:37,foldRows:39,mFoldCols:21,mFoldRows:23,textCols:5,smallInterval:.14},
-    {name:'lite',fps:22,mobileFps:20,budget:900000,mobileBudget:420000,cols:69,rows:37,mCols:35,mRows:23,foldCols:29,foldRows:31,mFoldCols:18,mFoldRows:20,textCols:5,smallInterval:.25},
-    {name:'minimal',fps:16,mobileFps:15,budget:450000,mobileBudget:280000,cols:48,rows:28,mCols:29,mRows:20,foldCols:21,foldRows:24,mFoldCols:14,mFoldRows:17,textCols:3,smallInterval:.52},
-    {name:'static',fps:0,mobileFps:0,budget:450000,mobileBudget:280000,cols:60,rows:32,mCols:33,mRows:22,foldCols:25,foldRows:27,mFoldCols:16,mFoldRows:19,textCols:3,smallInterval:Infinity}
+    {name:'auto',fps:30,mobileFps:24,budget:2000000,mobileBudget:570000,cols:91,rows:46,mCols:40,mRows:25,foldCols:37,foldRows:39,mFoldCols:21,mFoldRows:23,textCols:5},
+    {name:'lite',fps:22,mobileFps:20,budget:900000,mobileBudget:420000,cols:69,rows:37,mCols:35,mRows:23,foldCols:29,foldRows:31,mFoldCols:18,mFoldRows:20,textCols:5},
+    {name:'minimal',fps:16,mobileFps:15,budget:450000,mobileBudget:280000,cols:48,rows:28,mCols:29,mRows:20,foldCols:21,foldRows:24,mFoldCols:14,mFoldRows:17,textCols:3},
+    {name:'static',fps:0,mobileFps:0,budget:450000,mobileBudget:280000,cols:60,rows:32,mCols:33,mRows:22,foldCols:25,foldRows:27,mFoldCols:16,mFoldRows:19,textCols:3}
   ];
   let tier=0;
   const profile=()=>profiles[tier];
@@ -45,34 +43,63 @@
   function sinSum(s,c,ss,cc){return s*cc+c*ss;}
   function cosSum(s,c,ss,cc){return c*cc-s*ss;}
   function freeze(){if(frame)cancelAnimationFrame(frame);frame=0;running=false;lastRaf=0;canvas.dataset.running='false';canvas.dataset.frozen='true';}
-  function lowerQuality(ts){if(tier>=profiles.length-1)return;tier++;stressMs=0;rafAverage=16.7;drawAverage=0;monitorStart=ts;announceQuality();resize(false);draw(time);if(profile().fps===0){drawTrace(time);drawCore(time);freeze();}}
+  function lowerQuality(ts){if(tier>=profiles.length-1)return;tier++;stressMs=0;rafAverage=16.7;drawAverage=0;monitorStart=ts;announceQuality();resize(false);draw(time);if(profile().fps===0){freeze();}}
 
 
   function enabled(){return root.dataset.fx==='on'&&!reduced.matches&&!forced.matches&&!document.hidden;}
-  function resizeSmall(){
-    for(const [el,context] of [[trace,traceCtx],[core,coreCtx]]){
-      if(!el||!context)continue;
-      const rect=el.getBoundingClientRect();if(rect.width<10||rect.height<10)continue;
-      const dpr=Math.min(devicePixelRatio||1,1.45);
-      el.width=Math.round(rect.width*dpr);el.height=Math.round(rect.height*dpr);context.setTransform(dpr,0,0,dpr,0,0);
-      if(el===trace)traceSize=rect.width;else{coreW=rect.width;coreH=rect.height;}
-    }
-  }
   function readPortrait(){
-    const image=document.querySelector('.avatar');if(!image||!image.complete||!image.naturalWidth)return;
-    // Sample only the already-authorized on-page image; no source image is edited or exported.
+    const image=document.querySelector('.avatar');
+    if(mobile||!image||!image.complete||!image.naturalWidth)return;
+    const source=image.currentSrc||image.src;
+    if(ambientPortrait&&portraitSource===source)return;
+    // Sample only the exact on-page image. Infer light/dark ink polarity
+    // and build one small OFFSCREEN bitmap; no boxed scanner, spin, or
+    // per-frame portrait re-analysis. The bitmap never leaves this page.
     try{
       const temp=document.createElement('canvas');temp.width=glyphCols;temp.height=glyphRows;
       const c=temp.getContext('2d',{willReadFrequently:true});if(!c)return;
       const side=Math.min(image.naturalWidth,image.naturalHeight);
       c.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,side,side,0,0,glyphCols,glyphRows);
-      const pixels=c.getImageData(0,0,glyphCols,glyphRows).data;const shades=new Float32Array(glyphCols*glyphRows);traceSamples=new Float32Array(shades.length);
+      const pixels=c.getImageData(0,0,glyphCols,glyphRows).data,shades=new Float32Array(glyphCols*glyphRows);
       for(let i=0;i<shades.length;i++)shades[i]=1-(pixels[i*4]*.2126+pixels[i*4+1]*.7152+pixels[i*4+2]*.0722)/255;
-      // Infer light-on-dark or dark-on-light artwork from border luminance, preserving actual manga linework.
-      let border=0,borderCount=0;for(let i=0;i<shades.length;i++){const x=i%glyphCols,y=Math.floor(i/glyphCols);if(x===0||y===0||x===glyphCols-1||y===glyphRows-1){border+=shades[i];borderCount++;}}
+      let border=0,borderCount=0;
+      for(let i=0;i<shades.length;i++){
+        const x=i%glyphCols,y=Math.floor(i/glyphCols);
+        if(x===0||y===0||x===glyphCols-1||y===glyphRows-1){border+=shades[i];borderCount++;}
+      }
       const darkBackground=border/Math.max(borderCount,1)>.5;
-      for(let row=0;row<glyphRows;row++)for(let col=0;col<glyphCols;col++){const i=row*glyphCols+col,v=shades[i];let edge=0;if(col>0)edge=Math.max(edge,Math.abs(v-shades[i-1]));if(col<glyphCols-1)edge=Math.max(edge,Math.abs(v-shades[i+1]));if(row>0)edge=Math.max(edge,Math.abs(v-shades[i-glyphCols]));if(row<glyphRows-1)edge=Math.max(edge,Math.abs(v-shades[i+glyphCols]));const ink=darkBackground?1-v:v;traceSamples[i]=clamp(ink*1.18+edge*.50-.025,0,1);}
-    }catch{traceSamples=null;}
+      const bitmap=document.createElement('canvas'),cell=10;
+      bitmap.width=glyphCols*cell;bitmap.height=glyphRows*cell;
+      const inkCtx=bitmap.getContext('2d');if(!inkCtx)return;
+      const atlas=glyphAtlas(8);let glyphs=0;
+      for(let row=0;row<glyphRows;row++)for(let col=0;col<glyphCols;col++){
+        const i=row*glyphCols+col,v=shades[i];let edge=0;
+        if(col>0)edge=Math.max(edge,Math.abs(v-shades[i-1]));
+        if(col<glyphCols-1)edge=Math.max(edge,Math.abs(v-shades[i+1]));
+        if(row>0)edge=Math.max(edge,Math.abs(v-shades[i-glyphCols]));
+        if(row<glyphRows-1)edge=Math.max(edge,Math.abs(v-shades[i+glyphCols]));
+        const ink=darkBackground?1-v:v,strength=clamp(ink*.88+edge*.55-.075,0,1);
+        const u=(col+.5)/glyphCols-.5,vv=(row+.5)/glyphRows-.5;
+        const fade=clamp((.60-Math.hypot(u,vv))*4.2,0,1);
+        const alpha=Math.pow(strength,.85)*fade;
+        if(alpha<.09)continue;
+        digit(inkCtx,atlas,digits[(row*11+col*7)%digits.length],(col+.5)*cell,(row+.5)*cell,alpha);
+        glyphs++;
+      }
+      ambientPortrait=bitmap;portraitSource=source;
+      canvas.dataset.ambientPortrait='ready';canvas.dataset.ambientGlyphs=String(glyphs);
+    }catch{ambientPortrait=null;portraitSource=null;}
+  }
+  function drawAmbientPortrait(){
+    // A single faint edge-blended silhouette behind the broad field. No
+    // panel, border, labels, scanner or separate canvas surface. It is one
+    // cached drawImage operation, only while the central scene is visible.
+    if(!ambientPortrait||mobile||root.classList.contains('hero-away'))return;
+    const size=Math.min(width*.35,height*.58,440);
+    const x=width*.78-size*.5,y=height*.48-size*.5;
+    ctx.globalAlpha=tier===0?.20:.14;
+    ctx.drawImage(ambientPortrait,x,y,size,size);
+    ctx.globalAlpha=1;
   }
   function resize(redraw=true){
     if(!innerWidth||!innerHeight)return;
@@ -80,16 +107,16 @@
     const budget=mobile?profile().mobileBudget:profile().budget;
     const cap=Math.min(Math.sqrt(budget/(width*height)),mobile?1:1.5);
     scale=Math.min(devicePixelRatio||1,cap);canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
-    ctx.setTransform(scale,0,0,scale,0,0);resizeSmall();canvas.dataset.pixels=String(canvas.width*canvas.height);if(running&&redraw)draw(time);
+    ctx.setTransform(scale,0,0,scale,0,0);readPortrait();canvas.dataset.pixels=String(canvas.width*canvas.height);if(running&&redraw)draw(time);
   }
   function stop(){
     if(frame)cancelAnimationFrame(frame);frame=0;previous=0;lastRaf=0;running=false;canvas.dataset.running='false';canvas.dataset.frozen='false';
-    ctx.clearRect(0,0,width,height);traceCtx?.clearRect(0,0,traceSize,traceSize);coreCtx?.clearRect(0,0,coreW,coreH);
+    ctx.clearRect(0,0,width,height);
   }
   function sync(){
     if(!enabled()){stop();return;}
     if(running)return;
-    if(profile().fps===0){announceQuality();resize(false);readPortrait();draw(time);drawTrace(time);drawCore(time);freeze();return;}
+    if(profile().fps===0){announceQuality();resize(false);readPortrait();draw(time);freeze();return;}
     running=true;canvas.dataset.running='true';canvas.dataset.frozen='false';previous=0;lastRaf=0;monitorStart=0;stressMs=0;rafAverage=16.7;drawAverage=0;announceQuality();resize();readPortrait();frame=requestAnimationFrame(loop);
   }
   function loop(ts){
@@ -194,54 +221,29 @@
       }
     }
   }
-  function drawTrace(t){
-    if(!traceCtx||!traceSize||!traceSamples)return;
-    const c=traceCtx,w=traceSize,h=traceSize,dx=w/glyphCols,dy=h/glyphRows;
-    c.clearRect(0,0,w,h);const atlas=glyphAtlas(Math.max(5,Math.floor(dx*.85)));
-    const phase=(t*.14+.53)%1,scan=phase*(w+30)-15;
-    for(let row=0;row<glyphRows;row++)for(let col=0;col<glyphCols;col++){
-      const x=(col+.5)*dx,y=(row+.5)*dy,ox=(col+.5)/glyphCols-.5,oy=(row+.5)/glyphRows-.5;
-      if(ox*ox+oy*oy>.249)continue;
-      const dark=traceSamples[row*glyphCols+col];
-      // Preserve the original portrait linework as glyph density, respecting its light/dark polarity.
-      const alpha=clamp(.065+Math.pow(dark,.85)*.86,.065,.91);
-      const shimmer=.70+.30*Math.sin(row*.42+col*.36-t*.65);
-      c.fillStyle=`rgba(255,255,255,${alpha*(.80+.20*shimmer)})`;
-      if(x<scan)digit(c,atlas,digits[(row*11+col*7+Math.floor(t*.58))%digits.length],x,y,alpha*(.80+.20*shimmer));
-      else{c.globalAlpha=1;const size=.70+Math.pow(dark,.65)*2.1;c.fillRect(x-size/2,y-size/2,size,size);}
-    }
-    c.globalAlpha=1;
-    if(scan>0&&scan<w){const g=c.createLinearGradient(scan-12,0,scan+6,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.72,'rgba(255,255,255,.10)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(scan-12,0,18,h);c.fillStyle='#ffffff78';c.fillRect(scan,5,.65,h-10);}
-  }
-  function drawCore(t){
-    if(!coreCtx||!coreW||!coreH)return;
-    const c=coreCtx,w=coreW,h=coreH,nx=27,ny=26,dx=w/nx,dy=h/ny;
-    c.clearRect(0,0,w,h);const atlas=glyphAtlas(Math.max(5,Math.floor(Math.min(dx,dy)*.84)));
-    const turn=t*.22,cs=Math.cos(turn),sn=Math.sin(turn),morph=.5+.5*Math.sin(t*.58);
-    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
-      const u=(i+.5)/nx*2-1,v=(j+.5)/ny*2-1,x=u*cs-v*sn,y=u*sn+v*cs,r=Math.hypot(x,y),angle=Math.atan2(y,x);
-      const boundary=.69+.13*Math.sin(angle*4+t*.48)*(morph)+.055*Math.cos(angle*3-t*.28);
-      const interior=r<boundary;
-      const vein=Math.abs(Math.sin(x*16+y*6+t*.55)),rim=clamp(1-Math.abs(r-boundary)*9,0,1);
-      const alpha=interior?clamp(.15+vein*.36+rim*.31,.10,.83):rim*.18;
-      if(alpha<.055)continue;
-      digit(c,atlas,digits[(i*7+j*3+Math.floor(t*.85))%digits.length],(i+.5)*dx,(j+.5)*dy,alpha);
-    }
-    c.globalAlpha=1;
-  }
   function draw(t){
     if(!width||!height)return;
     ctx.clearRect(0,0,width,height);mouseX+=(targetX-mouseX)*.045;mouseY+=(targetY-mouseY)*.045;scrollPhase+=(Math.min(scrollY/Math.max(1,height),8)-scrollPhase)*.047;
+    drawAmbientPortrait();
     const buckets=dotsAlpha.map(()=>new Path2D());
     terrain(t,buckets);foldedSurface(t,buckets,-1);foldedSurface(t,buckets,1);
     buckets.forEach((path,i)=>{ctx.fillStyle=`rgba(255,255,255,${dotsAlpha[i]})`;ctx.fill(path);});
     textField(t);
-    if(!mobile&&!root.classList.contains('hero-away')&&t-lastSmall>profile().smallInterval){lastSmall=t;drawTrace(t);drawCore(t);}
   }
-  const portraitImage=document.querySelector('.avatar');portraitImage?.addEventListener('load',readPortrait,{once:true});
-  addEventListener('pointermove',event=>{if(event.pointerType==='mouse'&&!mobile){targetX=clamp((event.clientX/Math.max(1,width)-.5)*2,-1,1);targetY=clamp((event.clientY/Math.max(1,height)-.5)*2,-1,1);}},{passive:true});
-  addEventListener('pointerleave',()=>{targetX=targetY=0;},{passive:true});
-  addEventListener('resize',()=>{if(running)resize();else if(enabled()&&profile().fps===0){resize(false);draw(time);drawTrace(time);drawCore(time);}},{passive:true});
-  addEventListener('shikami:fx-change',sync);document.addEventListener('visibilitychange',sync);reduced.addEventListener('change',sync);forced.addEventListener('change',sync);mobileQuery.addEventListener('change',()=>{if(running)resize();else if(enabled()&&profile().fps===0){resize(false);draw(time);drawTrace(time);drawCore(time);}});
-  addEventListener('pagehide',stop);addEventListener('pageshow',sync);sync();
-})();
+  const portraitImage=document.querySelector('.avatar');
+  portraitImage&&listen(portraitImage,'load',()=>{
+    readPortrait();
+    // A slow image may finish after emergency static quality has frozen.
+    // Draw exactly once, not a new animation loop.
+    if(enabled()&&profile().fps===0)draw(time);
+  },{once:true});
+  listen(window,'pointermove',event=>{if(event.pointerType==='mouse'&&!mobile){targetX=clamp((event.clientX/Math.max(1,width)-.5)*2,-1,1);targetY=clamp((event.clientY/Math.max(1,height)-.5)*2,-1,1);}},{passive:true});
+  listen(window,'pointerleave',()=>{targetX=targetY=0;},{passive:true});
+  listen(window,'resize',()=>{if(running)resize();else if(enabled()&&profile().fps===0){resize(false);draw(time);}},{passive:true});
+  listen(window,'shikami:fx-change',sync);listen(document,'visibilitychange',sync);listen(reduced,'change',sync);listen(forced,'change',sync);listen(mobileQuery,'change',()=>{if(running)resize();else if(enabled()&&profile().fps===0){resize(false);draw(time);}});
+  listen(window,'pagehide',stop);listen(window,'pageshow',sync);sync();
+  return ()=>{
+    lifecycle.abort();
+    stop();
+  };
+}

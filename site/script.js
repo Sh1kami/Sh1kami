@@ -1,6 +1,13 @@
 /* Progressive enhancement: the static projects and links remain available without JavaScript. */
-(() => {
+export function mountPortfolioInteractions(){
   'use strict';
+  const lifecycle=new AbortController();
+  const observers=new Set();
+  const listen=(target,type,callback,options={})=>target.addEventListener(type,callback,{...options,signal:lifecycle.signal});
+  const observe=(callback,options)=>{
+    const observer=new IntersectionObserver(callback,options);
+    observers.add(observer);return observer;
+  };
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const fine = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 621px)');
@@ -23,7 +30,7 @@
   let carouselApi;
 
   function resetMotion() {
-    revealObserver?.disconnect();
+    if(revealObserver){revealObserver.disconnect();observers.delete(revealObserver);revealObserver=undefined;}
     root.classList.remove('motion-ready');
     reveals.forEach(el => el.classList.remove('is-pending'));
     targetX = targetY = pointerX = pointerY = 0;
@@ -39,7 +46,7 @@
 
   function initReveal() {
     if (!effectsEnabled() || !('IntersectionObserver' in window)) return;
-    revealObserver = new IntersectionObserver(entries => {
+    revealObserver = observe(entries => {
       for (const { target, isIntersecting } of entries) {
         if (isIntersecting) {
           target.classList.remove('is-pending');
@@ -47,13 +54,10 @@
         }
       }
     }, { threshold: 0.05, rootMargin: '0px 0px 32px 0px' });
+    // Batch all layout reads before any reveal-style mutations.
+    const pending=reveals.filter(el=>el.getBoundingClientRect().top>innerHeight+15);
     root.classList.add('motion-ready');
-    for (const el of reveals) {
-      if (el.getBoundingClientRect().top > innerHeight + 15) {
-        el.classList.add('is-pending');
-        revealObserver.observe(el);
-      }
-    }
+    for(const el of pending){el.classList.add('is-pending');revealObserver.observe(el);}
   }
 
   function measure() { heroBottom = hero.getBoundingClientRect().bottom + scrollY; }
@@ -101,7 +105,7 @@
     fxButton.setAttribute('aria-label',label);fxButton.title=label;
     const text=fxButton.querySelector('span:not(.fx-dot)');if(text)text.textContent=active&&quality==='static'?'FX S':active&&quality!=='auto'?'FX L':'FX';
   }
-  addEventListener('shikami:quality-change',updateFxLabel);
+  listen(window,'shikami:quality-change',updateFxLabel);
   function reconfigure() {
     const active = effectsEnabled();
     root.dataset.fx = active ? 'on' : 'off';
@@ -111,7 +115,7 @@
     measure(); scheduleScroll();
     dispatchEvent(new Event('shikami:fx-change'));
   }
-  fxButton.addEventListener('click', () => {
+  listen(fxButton,'click', () => {
     if (fxButton.disabled) return;
     preferredFx = !preferredFx;
     try { localStorage.setItem(fxPreferenceKey, preferredFx ? 'on' : 'off'); } catch { /* Still usable for this visit. */ }
@@ -141,13 +145,20 @@
       const wrapped=normalize(i-active);
       return wrapped>count/2 ? wrapped-count : wrapped;
     }
+    function paintAngle(angle) {
+      rig.style.setProperty('--wheel-angle', `${angle}deg`);
+      slides.forEach((slide,i)=>{
+        const distance=slot(i);
+        slide.style.setProperty('--face-turn', `${-baseAngles[i]-angle-distance*43}deg`);
+      });
+    }
     function update() {
-      rig.style.setProperty('--wheel-angle', `${wheelAngle}deg`);
+      paintAngle(wheelAngle);
       slides.forEach((slide,i) => {
         const current=i===active, distance=slot(i), article=slide.querySelector('.project-card');
         slide.style.setProperty('--base-angle', `${baseAngles[i]}deg`);
         // Both the rig and local face rotation interpolate continuously with identical easing.
-        slide.style.setProperty('--face-turn', `${-baseAngles[i]-wheelAngle-distance*43}deg`);
+        // paintAngle updates the individual faces for both drag and settle.
         slide.style.setProperty('--slide-opacity', current?'1':'0.69');
         slide.classList.toggle('is-active',current);
         slide.setAttribute('role','group');
@@ -163,6 +174,7 @@
       carousel.dataset.active = String(active);
     }
     function select(index) {
+      if(mouseDrag?.active)return;
       index=normalize(index);
       if(index===active)return;
       const previous=slides[active];
@@ -173,33 +185,85 @@
       active=index; update();
       if(restoreFocus)carousel.focus({preventScroll:true});
     }
-    carousel.querySelector('.orbit-prev').addEventListener('click',()=>select(active-1));
-    carousel.querySelector('.orbit-next').addEventListener('click',()=>select(active+1));
-    dots.forEach((button,i)=>button.addEventListener('click',()=>select(i)));
-    slides.forEach((slide,i)=>slide.addEventListener('click',()=>{
+    listen(carousel.querySelector('.orbit-prev'),'click',()=>select(active-1));
+    listen(carousel.querySelector('.orbit-next'),'click',()=>select(active+1));
+    dots.forEach((button,i)=>listen(button,'click',()=>select(i)));
+    slides.forEach((slide,i)=>listen(slide,'click',()=>{
       if(performance.now()<suppressClickUntil)return;
       if(i!==active)select(i);
     }));
-    carousel.addEventListener('keydown',event=>{
+    listen(carousel,'keydown',event=>{
       if (event.altKey||event.ctrlKey||event.metaKey||event.shiftKey) return;
       const key=event.key;
       if(!['ArrowLeft','ArrowRight','Home','End'].includes(key))return;
       event.preventDefault();
       if(key==='ArrowLeft')select(active-1);else if(key==='ArrowRight')select(active+1);else select(key==='Home'?0:count-1);
     });
-    viewport.addEventListener('pointerdown',event=>{
+    let mouseDrag=null,dragFrame=0;
+    function paintDrag(){
+      dragFrame=0;
+      if(mouseDrag?.active&&effectsEnabled())paintAngle(wheelAngle+mouseDrag.angle);
+    }
+    function settleDrag(cancel=false){
+      const drag=mouseDrag;
+      if(!drag)return;
+      mouseDrag=null;
+      if(dragFrame){cancelAnimationFrame(dragFrame);dragFrame=0;}
+      viewport.classList.remove('is-grabbing');
+      if(drag.active){
+        suppressClickUntil=performance.now()+450;
+        // Release capture before settling; lostpointercapture cannot run a
+        // second selection because mouseDrag has already been cleared.
+        if(viewport.hasPointerCapture(drag.id))viewport.releasePointerCapture(drag.id);
+        const shift=cancel?0:Math.abs(drag.angle)>=step*.18
+          ? Math.sign(drag.angle)*Math.max(1,Math.round(Math.abs(drag.angle/step))):0;
+        if(shift)select(active-shift);else update();
+      }
+    }
+    listen(viewport,'pointerdown',event=>{
+      if(event.pointerType!=='mouse'||event.button!==0||!event.isPrimary||
+          event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+          event.target.closest('a,button,input,select,textarea,[contenteditable]'))return;
+      mouseDrag={id:event.pointerId,x:event.clientX,y:event.clientY,active:false,angle:0,
+        pxPerStep:Math.max(135,Math.min(410,viewport.clientWidth*.32))};
+    });
+    listen(viewport,'pointermove',event=>{
+      const drag=mouseDrag;
+      if(!drag||event.pointerId!==drag.id||event.pointerType!=='mouse')return;
+      if(!(event.buttons&1)){settleDrag(true);return;}
+      const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+      if(!drag.active){
+        if(Math.abs(dy)>9&&Math.abs(dy)>Math.abs(dx)){mouseDrag=null;return;}
+        if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy)*1.15)return;
+        drag.active=true;
+        viewport.classList.add('is-grabbing');
+        getSelection()?.removeAllRanges();
+        try{viewport.setPointerCapture(drag.id);}catch{settleDrag(true);return;}
+      }
+      event.preventDefault();
+      drag.angle=Math.max(-step*1.49,Math.min(step*1.49,dx/drag.pxPerStep*step));
+      if(effectsEnabled()&&!dragFrame)dragFrame=requestAnimationFrame(paintDrag);
+    });
+    listen(viewport,'pointerup',event=>{if(mouseDrag?.id===event.pointerId)settleDrag();});
+    listen(viewport,'pointercancel',event=>{if(mouseDrag?.id===event.pointerId)settleDrag(true);});
+    listen(viewport,'lostpointercapture',event=>{if(mouseDrag?.id===event.pointerId)settleDrag(true);});
+    listen(viewport,'pointerleave',()=>{if(mouseDrag&&!mouseDrag.active)mouseDrag=null;});
+    listen(window,'blur',()=>settleDrag(true));
+    // Touch and pen retain the existing deliberate swipe without trapping
+    // native vertical scrolling or zoom.
+    listen(viewport,'pointerdown',event=>{
       if(event.pointerType!=='touch'&&event.pointerType!=='pen')return;
       swipe={x:event.clientX,y:event.clientY,id:event.pointerId};
     },{passive:true});
-    viewport.addEventListener('pointerup',event=>{
+    listen(viewport,'pointerup',event=>{
       if(!swipe||event.pointerId!==swipe.id)return;
       const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y;swipe=null;
       if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.35){suppressClickUntil=performance.now()+450;select(active+(dx<0?1:-1));}
     },{passive:true});
-    viewport.addEventListener('pointercancel',()=>{swipe=null;},{passive:true});
+    listen(viewport,'pointercancel',()=>{swipe=null;},{passive:true});
     // A purposeful horizontal trackpad/wheel gesture (or Shift+wheel) rotates the orbit.
     // Ordinary vertical page scrolling, zoom and modifier shortcuts remain native.
-    viewport.addEventListener('wheel',event=>{
+    listen(viewport,'wheel',event=>{
       if(event.ctrlKey||event.altKey||event.metaKey)return;
       const horizontal=Math.abs(event.deltaX)>Math.abs(event.deltaY)*1.25 || event.shiftKey&&Math.abs(event.deltaY)>0;
       if(!horizontal)return;
@@ -210,26 +274,29 @@
       wheelDistance+=delta;
       if(Math.abs(wheelDistance)>=50){select(active+(wheelDistance>0?1:-1));wheelDistance=0;lastWheel=performance.now();}
     },{passive:false});
-    viewport.addEventListener('click',event=>{
+    listen(viewport,'click',event=>{
       if(performance.now()<suppressClickUntil){event.preventDefault();event.stopImmediatePropagation();}
     },true);
     carousel.setAttribute('role','region'); carousel.setAttribute('aria-roledescription','карусель'); carousel.setAttribute('aria-label','3D-карусель проектов'); carousel.tabIndex=0;
     controls.hidden=false; heading.hidden=false;
     update(); carousel.classList.add('carousel-enhanced');
     if ('IntersectionObserver' in window) {
-      const observer=new IntersectionObserver(([entry])=>{
+      const observer=observe(([entry])=>{
         carousel.classList.toggle('carousel-visible',entry.isIntersecting);
         if(entry.isIntersecting)carousel.classList.add('carousel-in-view');
       },{threshold:.06,rootMargin:'32px 0px 32px 0px'});
       observer.observe(carousel);
     }else carousel.classList.add('carousel-in-view','carousel-visible');
-    return {reconfigure(){if(!effectsEnabled())carousel.classList.add('carousel-in-view');}};
+    return {
+      reconfigure(){settleDrag(true);if(!effectsEnabled())carousel.classList.add('carousel-in-view');},
+      dispose(){settleDrag(true);}
+    };
   }
   carouselApi=makeCarousel();
 
   // Pause the avatar and decorative shapes off-screen. The global clip path lives in SVG defs.
   if ('IntersectionObserver' in window) {
-    const stageObserver = new IntersectionObserver(([entry]) => {
+    const stageObserver = observe(([entry]) => {
       hero.classList.toggle('hero-offscreen', !entry.isIntersecting);
       root.classList.toggle('hero-away', !entry.isIntersecting);
       if (!entry.isIntersecting) resetPointer();
@@ -238,17 +305,32 @@
   }
   const interests=document.querySelector('.interests-section');
   if ('IntersectionObserver' in window) {
-    const interestsObserver=new IntersectionObserver(([entry])=>interests.classList.toggle('interests-visible',entry.isIntersecting),{threshold:.03});
+    const interestsObserver=observe(([entry])=>interests.classList.toggle('interests-visible',entry.isIntersecting),{threshold:.03});
     interestsObserver.observe(interests);
   }else interests.classList.add('interests-visible');
+  const motionCards=[...interests.querySelectorAll('.interest-card,.music-panel')];
+  if('IntersectionObserver' in window){
+    const cardObserver=observe(entries=>{
+      entries.forEach(entry=>entry.target.classList.toggle('motion-in-view',entry.isIntersecting));
+    },{threshold:.08});
+    motionCards.forEach(card=>cardObserver.observe(card));
+  }else motionCards.forEach(card=>card.classList.add('motion-in-view'));
+  function markPageVisibility(){root.dataset.pageHidden=String(document.hidden);}
+  listen(document,'visibilitychange',markPageVisibility);markPageVisibility();
   // Pointer motion is decorative; native keyboard/focus and touch scrolling are not hijacked.
-  hero.addEventListener('pointermove', pointerUpdate, { passive: true });
-  hero.addEventListener('pointerleave', resetPointer, { passive: true });
+  listen(hero,'pointermove', pointerUpdate, { passive: true });
+  listen(hero,'pointerleave', resetPointer, { passive: true });
   // A moving pointer must never destabilize the shared project rig. Only independent cards tilt.
+  // Keep tilt coordinates anchored to the card's original rectangle, not
+  // the moving transform. A pointer move cannot feed back into its own input.
+  const tiltBounds=new Map();
+  listen(window,'scroll',()=>tiltBounds.clear(),{passive:true});
+  listen(window,'resize',()=>tiltBounds.clear(),{passive:true});
   for (const card of document.querySelectorAll('[data-tilt]:not(.project-card)')) {
-    card.addEventListener('pointermove', event => {
+    listen(card,'pointerenter',()=>tiltBounds.set(card,card.getBoundingClientRect()),{passive:true});
+    listen(card,'pointermove', event => {
       if (!effectsEnabled() || !fine.matches || event.pointerType !== 'mouse') return;
-      const rect = card.getBoundingClientRect();
+      const rect=tiltBounds.get(card)??card.getBoundingClientRect();tiltBounds.set(card,rect);
       const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
       const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
       card.style.setProperty('--card-x', `${x * 100}%`);
@@ -256,14 +338,22 @@
       card.style.setProperty('--rx', `${(0.5 - y) * 6}deg`);
       card.style.setProperty('--ry', `${(x - 0.5) * 6}deg`);
     }, { passive: true });
-    card.addEventListener('pointerleave', () => {
+    listen(card,'pointerleave', () => {
       card.style.removeProperty('--rx'); card.style.removeProperty('--ry');
     }, { passive: true });
   }
-  document.addEventListener('focusin', event => event.target.closest('.reveal')?.classList.remove('is-pending'));
-  window.addEventListener('scroll', scheduleScroll, { passive: true });
-  window.addEventListener('resize', () => { measure(); scheduleScroll(); }, { passive: true });
-  reduce.addEventListener('change', reconfigure); forced.addEventListener('change', reconfigure);
-  fine.addEventListener('change', reconfigure);
+  listen(document,'focusin', event => event.target.closest('.reveal')?.classList.remove('is-pending'));
+  listen(window,'scroll', scheduleScroll, { passive: true });
+  listen(window,'resize', () => { measure(); scheduleScroll(); }, { passive: true });
+  listen(reduce,'change', reconfigure); listen(forced,'change', reconfigure);
+  listen(fine,'change', reconfigure);
   reconfigure();
-})();
+  return ()=>{
+    lifecycle.abort();
+    resetMotion();
+    for(const observer of observers)observer.disconnect();
+    if(scrollFrame)cancelAnimationFrame(scrollFrame);
+    carouselApi?.dispose?.();
+    fxButton.hidden=true;
+  };
+}
