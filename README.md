@@ -1,4 +1,31 @@
-<br clear="both">
+<div align="center">
 
-[![Typing SVG](https://readme-typing-svg.demolab.com?font=Marck+Script&size=72&pause=2500&color=FF99EE&center=true&vCenter=true&width=1000&height=100&lines=Sh1kami;.+.+.+.+.)](https://git.io/typing-svg)
-[![Typing SVG](https://readme-typing-svg.demolab.com?font=Marck+Script&size=36&pause=2500&color=FF99EE&center=true&vCenter=true&multiline=true&width=1000&height=100&lines=%D0%97%D0%B0%D0%BA%D1%80%D0%BE%D0%B9+%D0%B3%D0%BB%D0%B0%D0%B7%D0%B0+%D0%B8+%D0%BF%D0%BE%D0%B7%D0%B2%D0%BE%D0%BB%D1%8C...;%D0%BA%D0%B0%D0%BF%D0%BB%D1%8F%D0%BC+%D0%B4%D0%BE%D0%B6%D0%B4%D1%8F+%D0%B2%D1%8B%D0%BB%D0%B5%D1%87%D0%B8%D1%82%D1%8C+%D1%82%D0%B2%D0%BE%D1%91+%D1%81%D0%B5%D1%80%D0%B4%D1%86%D0%B5)](https://git.io/typing-svg)
+![Shikami — оригинальный монохромный профиль в стиле NFO](assets/profile-nfo.svg)
+
+[![Личное портфолио](assets/link-portfolio.svg)](https://sh1kami.github.io/portfolio/)
+[![Telegram Shikami](assets/link-telegram.svg)](https://t.me/Sh1kami)
+
+*«Закрой глаза и позволь каплям дождя вылечить твое сердце.»*
+
+</div>
+
+---
+
+### `01 / ИЗБРАННЫЕ ПРОЕКТЫ`
+
+| Проект | Описание | Стек |
+| :--- | :--- | :--- |
+| **[NEXORA](https://github.com/Sh1kami/NEXORA)** · [сайт](https://sh1kami.github.io/NEXORA/) | Финансовый помощник для Majestic RP: баланс, цели, история и аналитика. | Rust · Tauri · Svelte |
+| **[VEXORA](https://github.com/Sh1kami/VEXORA)** · [релизы](https://github.com/Sh1kami/VEXORA/releases) | Локальная рыночная аналитика, импорт наблюдений и виртуальный портфель. | Python · FastAPI · Svelte |
+| **[SleepTimer](https://github.com/Sh1kami/SleepTimer)** | Таймер выключения компьютера Windows. | C++ |
+| **[News Portal](https://github.com/Sh1kami/news-portal)** | Учебный новостной портал с авторизацией и административной панелью. | TypeScript · Next.js |
+| **[Shop Bakery](https://github.com/Sh1kami/Shop-Bakery)** | Веб-проект современной пекарни. | HTML |
+
+### `02 / ПРОФИЛЬ`
+
+Приложения, веб-проекты и эксперименты с интерфейсами. Мне нравится соединять полезную функциональность с чистым визуальным дизайном.
+
+[Все репозитории](https://github.com/Sh1kami?tab=repositories) · [Telegram](https://t.me/Sh1kami) · [Портфолио](https://sh1kami.github.io/portfolio/)
+
+---
+<div align="center"><sub><code>[ END OF FILE / SHIKAMI ]</code></sub></div>
