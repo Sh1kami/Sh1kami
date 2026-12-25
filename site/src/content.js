@@ -73,39 +73,16 @@ export const games=[
     "kicker": "ИГРЫ"
   }
 ];
-// Exact public Spotify catalog IDs verified through metadata/oEmbed only.
-// No uploaded or otherwise copied music files are used.
+// Official exact recordings. Three artist-published Bandcamp tracks have
+// full-duration streaming metadata and explicit public embedded players.
+// The remaining tracks have official links only, never a substitute recording.
 export const tracks=[
-  {
-    "title": "Catharsis",
-    "artist": "Aether",
-    "spotifyId": "0MC6LfBcq3EgLMThwvpZHj"
-  },
-  {
-    "title": "Closer",
-    "artist": "Nuages",
-    "spotifyId": "227lI6VAHCh3wO0miqje7t"
-  },
-  {
-    "title": "Heptapod B",
-    "artist": "Jóhann Jóhannsson",
-    "spotifyId": "0nRdnxsdmiN5XESagITLS0"
-  },
-  {
-    "title": "Path 5 (delta)",
-    "artist": "Grace Davidson & Max Richter",
-    "spotifyId": "5AMfXWOMR5230Mh4ugh4oi"
-  },
-  {
-    "title": "Life Letters",
-    "artist": "Never Get Used To People",
-    "spotifyId": "29VdNzgJIxzlIDkIYjFQqS"
-  },
-  {
-    "title": "Song / Echo",
-    "artist": "Grace Davidson & Max Richter",
-    "spotifyId": "6RUlJmuQnXz5KjIeaQ9x8p"
-  }
+  {title:'Catharsis',artist:'Aether',href:'https://aetheraudio.bandcamp.com/track/catharsis',bandcampId:'1965588240'},
+  {title:'Closer',artist:'Nuages',href:'https://nuagesmusic.bandcamp.com/track/closer',bandcampId:'461284719'},
+  {title:'Heptapod B',artist:'Jóhann Jóhannsson',href:'https://johannjohannsson.bandcamp.com/track/heptapod-b',bandcampId:'3268007704'},
+  {title:'Path 5 (delta)',artist:'Grace Davidson & Max Richter',href:'https://www.deutschegrammophon.com/en/artists/max-richter/videos/path-5-delta-370313'},
+  {title:'Life Letters',artist:'Never Get Used To People',href:'https://music.youtube.com/watch?v=ZEfTNcM-HY0'},
+  {title:'Song / Echo',artist:'Grace Davidson & Max Richter',href:'https://music.youtube.com/watch?v=ZsUOr3Anubw'}
 ];
 // Vite's same-origin public asset paths work on GitHub Pages and local preview.
 export const asset=name=>`${import.meta.env.BASE_URL}assets/${name}`;

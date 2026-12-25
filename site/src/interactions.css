@@ -93,7 +93,7 @@ html[data-fx="on"][data-fx-quality="auto"] .warframe-visual .interest-art > elli
 @keyframes prism-path-a { 0%,100% { transform:rotate(-19deg);opacity:.8; } 50% { transform:rotate(-35deg);opacity:.5; } }
 @keyframes prism-path-b { 0%,100% { transform:rotate(28deg);opacity:.65; } 50% { transform:rotate(43deg);opacity:.85; } }
 
-/* Respect the FX setting for the platter; provider playback is independent. */
+/* The decorative platter has no playback-dependent animation. */
 html[data-fx-quality="lite"] .interest-visual .game-core { animation-duration:11s; }
 html[data-fx-quality="minimal"] .interest-visual .game-core,
 html[data-fx-quality="static"] .interest-visual .game-core,
