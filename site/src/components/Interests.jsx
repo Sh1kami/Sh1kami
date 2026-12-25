@@ -73,45 +73,24 @@ function GameCard({game}){
 function TrackCard({track}){
   const source=musicSource(track);
   if(!source)return <li><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span></li>;
-  const inline=Boolean(source.bandcampId);
-  return <li><a className="track-link" href={source.href} data-bandcamp-id={source.bandcampId||undefined} data-active="false"
-    aria-label={`${inline?'Открыть плеер Bandcamp':'Официальная ссылка'}: ${track.title} — ${track.artist}`}>
-    <span className="track-action" aria-hidden="true">
-      {inline?<svg viewBox="0 0 20 20"><path d="M7 4.5 15 10 7 15.5Z" fill="currentColor"/></svg>:<svg viewBox="0 0 20 20" fill="none"><path d="M6 14 14 6m-6 0h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}
-    </span>
-    <span className="track-meta"><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span>
-      <span className="track-label">{inline?'Bandcamp · плеер':'Официальная ссылка ↗'}</span></span>
+  return <li><a className="track-link" href={source.href} target="_blank" rel="noopener noreferrer"
+    aria-label={`Открыть запись в новой вкладке: ${track.title} — ${track.artist}`}>
+    <span className="track-meta"><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span></span>
+    <span className="track-action" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M6 14 14 6m-6 0h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
   </a></li>;
 }
 export function MusicPanel(){return (
   <div className="music-panel glass reveal" aria-labelledby="music-title">
-    <div className="music-art">
-      <div className="music-disc" aria-hidden="true"><span/><span/><span/><span/><i/></div>
-      <div className="now-playing">
-        <span className="now-kicker">/ ВЫБРАНО</span>
-        <strong data-now-title="">Выбери трек</strong>
-        <span data-now-artist="">Избранная музыкальная коллекция</span>
-      </div>
+    <div className="music-art" aria-hidden="true">
+      <div className="music-disc"><span/><span/><span/><span/><i/></div>
+      <span className="music-caption">06 / COLLECTION</span>
     </div>
     <div className="music-details">
       <div className="eyebrow"><span className="signal-dot" /> / МУЗЫКА</div>
       <h3 id="music-title">Мой вайб<span>.</span></h3>
-      <div id="music-preferences">
-        <p>Несколько треков из моей музыкальной коллекции.</p>
-        <ul className="music-list" aria-label="Избранные треки">{tracks.map(track=><TrackCard key={track.title} track={track}/>)}</ul>
-        <p className="music-note">Три записи доступны в официальном плеере Bandcamp: сервис разрешает несколько полных прослушиваний, затем может предложить купить. Остальные — официальные ссылки, так как открытый полноформатный плеер не подтверждён.</p>
-        <p className="music-note player-status" data-player-status="" role="status" aria-live="polite">Выбери карточку с плеером Bandcamp.</p>
-      </div>
-      <noscript><p className="music-note">Без JavaScript карточки открывают официальные страницы записей.</p></noscript>
+      <p>Несколько треков из моей музыкальной коллекции.</p>
+      <ul className="music-list" aria-label="Избранные треки">{tracks.map(track=><TrackCard key={track.title} track={track}/>)}</ul>
     </div>
-    <section id="music-player-inline" className="bandcamp-inline" aria-labelledby="bandcamp-inline-title" hidden>
-      <div className="bandcamp-inline-head">
-        <strong id="bandcamp-inline-title">Слушать в Bandcamp</strong>
-        <button type="button" className="music-player-close" data-player-close="" aria-label="Закрыть плеер">×</button>
-      </div>
-      <div className="bandcamp-player-mount" data-player-mount=""></div>
-      <a className="music-player-external" data-player-link="" href="https://bandcamp.com/">Открыть в Bandcamp ↗</a>
-    </section>
   </div>
 );}
 export function Interests(){return (

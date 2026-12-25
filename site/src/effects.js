@@ -1,11 +1,9 @@
 import {mountPortfolioInteractions} from '../script.js';
-import {mountMusicPlayer} from './music-player.js';
 
 /** The portfolio's existing imperative DOM and Canvas effects are a tiny
  * progressive enhancement, independent of React's rendering lifecycle. */
 export function mountPortfolioEffects(){
   const disposeInteractions=mountPortfolioInteractions();
-  const disposeMusic=mountMusicPlayer();
   performance.mark('portfolio-controls-ready');
   let active=true,disposeSpace,frame=0,idle=0,timer=0;
   const start=async()=>{
@@ -38,6 +36,5 @@ export function mountPortfolioEffects(){
     clearTimeout(timer);
     disposeSpace?.();
     disposeInteractions?.();
-    disposeMusic?.();
   };
 }

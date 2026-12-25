@@ -73,13 +73,11 @@ export const games=[
     "kicker": "ИГРЫ"
   }
 ];
-// Official exact recordings. Three artist-published Bandcamp tracks have
-// full-duration streaming metadata and explicit public embedded players.
-// The remaining tracks have official links only, never a substitute recording.
+// Official exact recording links only; no embedded playback or audio files.
 export const tracks=[
-  {title:'Catharsis',artist:'Aether',href:'https://aetheraudio.bandcamp.com/track/catharsis',bandcampId:'1965588240'},
-  {title:'Closer',artist:'Nuages',href:'https://nuagesmusic.bandcamp.com/track/closer',bandcampId:'461284719'},
-  {title:'Heptapod B',artist:'Jóhann Jóhannsson',href:'https://johannjohannsson.bandcamp.com/track/heptapod-b',bandcampId:'3268007704'},
+  {title:'Catharsis',artist:'Aether',href:'https://aetheraudio.bandcamp.com/track/catharsis'},
+  {title:'Closer',artist:'Nuages',href:'https://nuagesmusic.bandcamp.com/track/closer'},
+  {title:'Heptapod B',artist:'Jóhann Jóhannsson',href:'https://johannjohannsson.bandcamp.com/track/heptapod-b'},
   {title:'Path 5 (delta)',artist:'Grace Davidson & Max Richter',href:'https://www.deutschegrammophon.com/en/artists/max-richter/videos/path-5-delta-370313'},
   {title:'Life Letters',artist:'Never Get Used To People',href:'https://music.youtube.com/watch?v=ZEfTNcM-HY0'},
   {title:'Song / Echo',artist:'Grace Davidson & Max Richter',href:'https://music.youtube.com/watch?v=ZsUOr3Anubw'}
