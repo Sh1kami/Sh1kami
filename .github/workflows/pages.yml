@@ -45,6 +45,7 @@ jobs:
         run: |
           python tests/browser_smoke.py
           python tests/interaction_performance.py
+          python tests/music_player_smoke.py
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static site

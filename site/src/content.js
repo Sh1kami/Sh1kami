@@ -73,26 +73,33 @@ export const games=[
     "kicker": "ИГРЫ"
   }
 ];
+// IDs below were checked with official YouTube metadata/oEmbed (no media retrieval).
+// Unverified recordings remain external searches; never guess an ID.
 export const tracks=[
   {
     "title": "Heavy Water/I'd Rather Be Sleeping",
-    "artist": "Grouper"
+    "artist": "Grouper",
+    "youtubeVideoId": "OLR9oEnYLxs"
   },
   {
     "title": "Closer",
-    "artist": "Nuages"
+    "artist": "Nuages",
+    "youtubeVideoId": "Fds3Z7TBjlQ"
   },
   {
     "title": "Heptapod B",
-    "artist": "Jóhann Jóhannsson"
+    "artist": "Jóhann Jóhannsson",
+    "youtubeVideoId": "F0ahB25FJ6o"
   },
   {
     "title": "Path 5 (delta)",
-    "artist": "Grace Davidson & Max Richter"
+    "artist": "Grace Davidson & Max Richter",
+    "youtubeVideoId": "PjJQD7m1IEg"
   },
   {
     "title": "Life Letters",
-    "artist": "Never Get Used To People"
+    "artist": "Never Get Used To People",
+    "youtubeVideoId": "ZEfTNcM-HY0"
   },
   {
     "title": "TQG (Hardstyle Sped Up)",

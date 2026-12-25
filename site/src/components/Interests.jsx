@@ -1,5 +1,6 @@
 import React from 'react';
 import {games,tracks} from '../content.js';
+import {musicSource} from '../music-source.js';
 
 export function MinecraftArtwork(){return (
   <div className="interest-visual minecraft-visual" aria-hidden="true">
@@ -69,6 +70,13 @@ function GameCard({game}){
     <div className="interest-copy"><div className="project-kicker"><span className="tiny-dot"/> {game.kicker}</div><h3>{game.name}</h3><p>{game.description}</p></div>
   </article>;
 }
+function TrackCard({track}){
+  const source=musicSource(track);
+  return <li><a className="track-link" href={source.href} data-youtube-video-id={source.videoId||undefined} aria-label={`${source.videoId?'Открыть плеер':'Найти в YouTube Music'}: ${track.title} — ${track.artist}`}>
+    <span className="track-action" aria-hidden="true">{source.videoId?<svg viewBox="0 0 20 20"><path d="M7 4.5 15 10 7 15.5Z" fill="currentColor"/></svg>:<svg viewBox="0 0 20 20" fill="none"><path d="M6 14 14 6m-6 0h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span>
+    <span className="track-meta"><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span><span className="track-label">{source.videoId?'YouTube · плеер':'YouTube Music · поиск'}</span></span>
+  </a></li>;
+}
 export function MusicPanel(){return (
   <div className="music-panel glass reveal" aria-labelledby="music-title">
   <div className="music-art" aria-hidden="true">
@@ -95,9 +103,19 @@ export function MusicPanel(){return (
     <h3 id="music-title">Мой вайб<span>.</span></h3>
     <div id="music-preferences">
       <p>Несколько треков из моей музыкальной коллекции.</p>
-      <ul className="music-list" aria-label="Избранные треки">{tracks.map(({title,artist})=><li key={title}><span className="track-title">{title}</span><span className="track-artist">{artist}</span></li>)}</ul>
+      <ul className="music-list" aria-label="Избранные треки">{tracks.map(track=><TrackCard key={track.title} track={track}/>)}</ul>
+      <p className="music-note">{tracks.some(track=>musicSource(track).videoId)?'Официальный плеер загружается только по нажатию. Некоторые записи могут быть доступны лишь на YouTube.':'Сейчас доступны ссылки на поиск в YouTube Music.'}</p>
     </div>
   </div>
+  <dialog id="music-player-dialog" className="music-player-dialog" aria-labelledby="music-player-title">
+    <div className="music-player-head">
+      <div><span className="eyebrow">/ YOUTUBE</span><h4 id="music-player-title">Музыка</h4><p data-player-artist=""></p></div>
+      <button type="button" className="music-player-close" data-player-close="" aria-label="Закрыть плеер">×</button>
+    </div>
+    <div className="music-player-mount" data-player-mount=""></div>
+    <p className="music-player-help">Если запись недоступна здесь, откройте её на YouTube. Закрытие окна остановит воспроизведение.</p>
+    <a className="music-player-external" data-player-link="" href="https://www.youtube.com/">Открыть на YouTube ↗</a>
+  </dialog>
 </div>
 );}
 export function Interests(){return (

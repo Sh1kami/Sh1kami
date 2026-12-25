@@ -1,7 +1,7 @@
 """Offline checks for the profile-hosted portfolio; no external network."""
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit, unquote
+from urllib.parse import urlsplit, unquote, urlencode
 import re
 import hashlib
 import gzip
@@ -91,6 +91,8 @@ class StaticPortfolio(unittest.TestCase):
         expected={'https://github.com/Sh1kami','https://t.me/Sh1kami','https://sh1kami.github.io/NEXORA/',
                   'https://github.com/Sh1kami/NEXORA','https://github.com/Sh1kami/VEXORA/releases',
                   'https://github.com/Sh1kami/VEXORA','https://github.com/Sh1kami?tab=repositories'}
+        expected.update('https://www.youtube.com/watch?v='+i for i in ('OLR9oEnYLxs','Fds3Z7TBjlQ','F0ahB25FJ6o','PjJQD7m1IEg','ZEfTNcM-HY0'))
+        expected.update({'https://www.youtube.com/','https://music.youtube.com/search?'+urlencode({'q':'Enmity TQG (Hardstyle Sped Up)'})})
         self.assertEqual({x for x in self.page.links if urlsplit(x).scheme},expected)
         self.assertFalse(any(urlsplit(x).scheme for x in self.page.resources))
         self.assertNotIn('target="_blank"',self.html)
@@ -98,12 +100,15 @@ class StaticPortfolio(unittest.TestCase):
         self.assertIn('Но об этом мы поговорим позже…',self.html)
         self.assertEqual(len(re.findall(r'class="carousel-dot"',self.html)),3)
 
-    def test_interests_verified_metadata_only_no_audio(self):
+    def test_interests_reviewed_provider_links_and_no_eager_media(self):
         for name in ('Minecraft','GTA V / Majestic RP','Warframe','Grouper','Nuages','Jóhann Jóhannsson','Grace Davidson &amp; Max Richter','Never Get Used To People','Enmity'):
             self.assertIn(name,self.html)
         self.assertEqual(self.html.count('class="track-title"'),6)
         self.assertTrue(set(self.page.tags).isdisjoint({'audio','video','iframe','embed','object'}))
-        self.assertNotIn('music.youtube.com',self.html)
+        self.assertEqual(len(re.findall(r'data-youtube-video-id=',self.html)),5)
+        self.assertEqual(self.html.count('YouTube Music · поиск'),1)
+        self.assertIn('id="music-player-dialog"',self.html)
+        self.assertNotIn('youtube-nocookie.com/embed/',self.html)
 
     def test_monochrome_except_scoped_sakura_and_small_bundle(self):
         css=(SOURCE/'styles.css').read_text(encoding='utf-8')+(SOURCE/'src/interactions.css').read_text(encoding='utf-8');space=(SOURCE/'space.js').read_text(encoding='utf-8')

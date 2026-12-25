@@ -15,11 +15,12 @@ test('project cards, navigation and private teaser remain source controlled',()=
     name:'SakuraFlow',key:'sakuraflow',teaser:true,kicker:'ПОКА БЕЗ ПОДРОБНОСТЕЙ',description:'Но об этом мы поговорим позже…',
   });
 });
-test('only the approved gaming and silent music metadata are present',()=>{
+test('approved gaming, reviewed official player IDs, and no guessed recordings',()=>{
   assert.deepEqual(games.map(game=>game.name),['Minecraft','GTA V / Majestic RP','Warframe']);
   assert.equal(tracks.length,6);
   assert.equal(new Set(tracks.map(track=>track.title)).size,6);
-  assert.ok(tracks.every(track=>Object.keys(track).sort().join(',')==='artist,title'));
+  assert.deepEqual(tracks.map(track=>track.youtubeVideoId??null),['OLR9oEnYLxs','Fds3Z7TBjlQ','F0ahB25FJ6o','PjJQD7m1IEg','ZEfTNcM-HY0',null]);
+  assert.ok(tracks.every(track=>Object.keys(track).every(key=>['artist','title','youtubeVideoId'].includes(key))));
 });
 
 import {resolveIsland,islandProps} from '../src/island-registry.js';
@@ -33,4 +34,25 @@ test('future island names resolve only bundled modules, safe JSON object props',
   assert.deepEqual(islandProps('{"count":3}'),{count:3});
   assert.deepEqual(islandProps(undefined),{});
   for(const value of ['[]','1','null','"x"','{'])assert.throws(()=>islandProps(value));
+});
+
+import {musicSource,youtubePlayerUrl} from '../src/music-source.js';
+test('only an explicit safe provider identifier can mount a visible player',()=>{
+  assert.deepEqual(musicSource({artist:'Example',title:'Test',youtubeVideoId:'abcdefghijk'}),{
+    videoId:'abcdefghijk',href:'https://www.youtube.com/watch?v=abcdefghijk'
+  });
+  for(const invalid of [undefined,null,'',1,'https://evil.invalid/abcdefghijk','12345678901?','abcdefghijk\n','../abcdefgh','abcdefghijk&origin=x']){
+    assert.equal(youtubePlayerUrl(invalid),null);
+    const fallback=musicSource({artist:'Test & Demo',title:'Example?',youtubeVideoId:invalid});
+    assert.equal(fallback.videoId,null);
+    const url=new URL(fallback.href);
+    assert.equal(url.origin,'https://music.youtube.com');
+    assert.equal(url.searchParams.get('q'),'Test & Demo Example?');
+  }
+  const embed=new URL(youtubePlayerUrl('abcdefghijk'));
+  assert.equal(embed.origin,'https://www.youtube-nocookie.com');
+  assert.equal(embed.pathname,'/embed/abcdefghijk');
+  assert.equal(embed.searchParams.get('autoplay'),'0');
+  assert.equal(embed.searchParams.get('controls'),'1');
+  assert.equal(embed.searchParams.get('playsinline'),'1');
 });
