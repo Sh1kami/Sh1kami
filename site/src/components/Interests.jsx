@@ -73,23 +73,36 @@ function GameCard({game}){
 function TrackCard({track}){
   const source=musicSource(track);
   if(!source)return <li><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span></li>;
-  return <li><a className="track-link" href={source.href} target="_blank" rel="noopener noreferrer"
-    aria-label={`Открыть запись в новой вкладке: ${track.title} — ${track.artist}`}>
+  return <li><a className="track-link" href={source.href} target="_blank" rel="noopener noreferrer" data-youtube-id={source.youtubeId||undefined}
+    aria-label={`Открыть запись: ${track.title} — ${track.artist}`}>
     <span className="track-meta"><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span></span>
-    <span className="track-action" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none"><path d="M6 14 14 6m-6 0h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
+    <span className="track-action" aria-hidden="true">
+      <svg className="track-external-icon" viewBox="0 0 20 20" fill="none"><path d="M6 14 14 6m-6 0h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+      <svg className="track-play-icon" viewBox="0 0 20 20"><path d="M7 4.5 15 10 7 15.5Z" fill="currentColor"/></svg>
+      <svg className="track-pause-icon" viewBox="0 0 20 20"><path d="M6 5h3v10H6zm5 0h3v10h-3z" fill="currentColor"/></svg>
+    </span>
   </a></li>;
 }
 export function MusicPanel(){return (
-  <div className="music-panel glass reveal" aria-labelledby="music-title">
-    <div className="music-art" aria-hidden="true">
-      <div className="music-disc"><span/><span/><span/><span/><i/></div>
-      <span className="music-caption">06 / COLLECTION</span>
+  <div className="music-panel glass reveal" aria-labelledby="music-title" data-player-state="idle">
+    <div className="music-art">
+      <div className="music-cover" aria-hidden="true">
+        <div className="music-disc"><span/><span/><span/><span/><i/></div>
+        <span className="music-caption">06 / COLLECTION</span>
+      </div>
+      <section className="youtube-slot" data-youtube-slot="" aria-label="YouTube" hidden>
+        <div className="youtube-slot-head"><span>YouTube</span><button type="button" data-player-close="" aria-label="Закрыть плеер">×</button></div>
+        <div className="youtube-mount" data-player-mount=""/>
+        <div className="music-now"><div><strong data-now-title=""/><span data-now-artist=""/></div><a data-player-link="" href="#interests" target="_blank" rel="noopener noreferrer">Открыть ↗</a></div>
+        <p className="music-status" data-player-status="" role="status" aria-live="polite"/>
+      </section>
     </div>
     <div className="music-details">
       <div className="eyebrow"><span className="signal-dot" /> / МУЗЫКА</div>
       <h3 id="music-title">Мой вайб<span>.</span></h3>
       <p>Несколько треков из моей музыкальной коллекции.</p>
       <ul className="music-list" aria-label="Избранные треки">{tracks.map(track=><TrackCard key={track.title} track={track}/>)}</ul>
+      <p className="music-hint" hidden>Воспроизведение через YouTube по нажатию.</p>
     </div>
   </div>
 );}

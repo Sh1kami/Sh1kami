@@ -21,7 +21,7 @@ test('exact six titles and official native links',()=>{
     ['Catharsis','Aether'],['Closer','Nuages'],['Heptapod B','Jóhann Jóhannsson'],
     ['Path 5 (delta)','Grace Davidson & Max Richter'],['Life Letters','Never Get Used To People'],['Song / Echo','Grace Davidson & Max Richter']
   ]);
-  assert.ok(tracks.every(track=>Object.keys(track).every(k=>['artist','title','href'].includes(k))));
+  assert.ok(tracks.every(track=>Object.keys(track).every(k=>['artist','title','href','youtubeId'].includes(k))));
 });
 
 import {resolveIsland,islandProps} from '../src/island-registry.js';
@@ -39,10 +39,24 @@ test('future island names resolve only bundled modules, safe JSON object props',
 
 
 
-import {musicSource} from '../src/music-source.js';
+import {musicSource,youtubeVideoId,youtubeEmbedUrl} from '../src/music-source.js';
 test('only explicit trusted catalog links are accepted',()=>{
-  for(const track of tracks) assert.deepEqual(musicSource(track),{href:track.href});
+  for(const track of tracks) assert.deepEqual(musicSource(track),{href:track.href,youtubeId:track.youtubeId});
   for(const href of ['https://evil.bandcamp.com.evil.invalid/track/a','https://aetheraudio.bandcamp.com:123/track/a','javascript:alert(1)','https://music.youtube.com/watch?v=ZEfTNcM-HY0&list=other','https://bandcamp.com/EmbeddedPlayer/track=1965588240/','https://aetheraudio.bandcamp.com/track/catharsis?x=1','https://open.spotify.com/track/xyz']){
     assert.equal(musicSource({href}),null);
   }
+});
+
+test('all exact official IDs generate visible official embed URLs only',()=>{
+  assert.deepEqual(tracks.map(t=>t.youtubeId),['xGGtN5XMOiI','Fds3Z7TBjlQ','KzaqrQuwr1k','PjJQD7m1IEg','ZEfTNcM-HY0','ZsUOr3Anubw']);
+  for(const track of tracks){
+    assert.equal(track.href,'https://music.youtube.com/watch?v='+track.youtubeId);
+    const url=new URL(youtubeEmbedUrl(track.youtubeId,'https://sh1kami.github.io'));
+    assert.equal(url.hostname,'www.youtube.com');assert.equal(url.pathname,'/embed/'+track.youtubeId);
+    assert.equal(url.searchParams.get('controls'),'1');assert.equal(url.searchParams.get('autoplay'),'0');
+    assert.equal(url.searchParams.get('origin'),'https://sh1kami.github.io');
+    assert.equal(url.searchParams.get('enablejsapi'),'1');
+  }
+  for(const id of ['','../bad','xGGtN5XMOiI?','https://x.invalid/',null])assert.equal(youtubeVideoId(id),null);
+  assert.equal(youtubeEmbedUrl('xGGtN5XMOiI','https://sh1kami.github.io/path'),null);
 });

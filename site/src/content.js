@@ -73,14 +73,14 @@ export const games=[
     "kicker": "ИГРЫ"
   }
 ];
-// Official exact recording links only; no embedded playback or audio files.
+// Official exact Topic recordings verified through YouTube oEmbed metadata.
 export const tracks=[
-  {title:'Catharsis',artist:'Aether',href:'https://aetheraudio.bandcamp.com/track/catharsis'},
-  {title:'Closer',artist:'Nuages',href:'https://nuagesmusic.bandcamp.com/track/closer'},
-  {title:'Heptapod B',artist:'Jóhann Jóhannsson',href:'https://johannjohannsson.bandcamp.com/track/heptapod-b'},
-  {title:'Path 5 (delta)',artist:'Grace Davidson & Max Richter',href:'https://www.deutschegrammophon.com/en/artists/max-richter/videos/path-5-delta-370313'},
-  {title:'Life Letters',artist:'Never Get Used To People',href:'https://music.youtube.com/watch?v=ZEfTNcM-HY0'},
-  {title:'Song / Echo',artist:'Grace Davidson & Max Richter',href:'https://music.youtube.com/watch?v=ZsUOr3Anubw'}
+  {title:'Catharsis',artist:'Aether',href:'https://music.youtube.com/watch?v=xGGtN5XMOiI',youtubeId:'xGGtN5XMOiI'},
+  {title:'Closer',artist:'Nuages',href:'https://music.youtube.com/watch?v=Fds3Z7TBjlQ',youtubeId:'Fds3Z7TBjlQ'},
+  {title:'Heptapod B',artist:'Jóhann Jóhannsson',href:'https://music.youtube.com/watch?v=KzaqrQuwr1k',youtubeId:'KzaqrQuwr1k'},
+  {title:'Path 5 (delta)',artist:'Grace Davidson & Max Richter',href:'https://music.youtube.com/watch?v=PjJQD7m1IEg',youtubeId:'PjJQD7m1IEg'},
+  {title:'Life Letters',artist:'Never Get Used To People',href:'https://music.youtube.com/watch?v=ZEfTNcM-HY0',youtubeId:'ZEfTNcM-HY0'},
+  {title:'Song / Echo',artist:'Grace Davidson & Max Richter',href:'https://music.youtube.com/watch?v=ZsUOr3Anubw',youtubeId:'ZsUOr3Anubw'}
 ];
 // Vite's same-origin public asset paths work on GitHub Pages and local preview.
 export const asset=name=>`${import.meta.env.BASE_URL}assets/${name}`;

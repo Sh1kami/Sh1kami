@@ -91,11 +91,11 @@ class StaticPortfolio(unittest.TestCase):
         expected={'https://github.com/Sh1kami','https://t.me/Sh1kami','https://sh1kami.github.io/NEXORA/',
                   'https://github.com/Sh1kami/NEXORA','https://github.com/Sh1kami/VEXORA/releases',
                   'https://github.com/Sh1kami/VEXORA','https://github.com/Sh1kami?tab=repositories'}
-        expected.update({'https://aetheraudio.bandcamp.com/track/catharsis','https://nuagesmusic.bandcamp.com/track/closer','https://johannjohannsson.bandcamp.com/track/heptapod-b','https://www.deutschegrammophon.com/en/artists/max-richter/videos/path-5-delta-370313','https://music.youtube.com/watch?v=ZEfTNcM-HY0','https://music.youtube.com/watch?v=ZsUOr3Anubw'})
+        expected.update({'https://music.youtube.com/watch?v=xGGtN5XMOiI','https://music.youtube.com/watch?v=Fds3Z7TBjlQ','https://music.youtube.com/watch?v=KzaqrQuwr1k','https://music.youtube.com/watch?v=PjJQD7m1IEg','https://music.youtube.com/watch?v=ZEfTNcM-HY0','https://music.youtube.com/watch?v=ZsUOr3Anubw'})
         self.assertEqual({x for x in self.page.links if urlsplit(x).scheme},expected)
         self.assertFalse(any(urlsplit(x).scheme for x in self.page.resources))
-        self.assertEqual(self.html.count('target="_blank"'),6)
-        self.assertEqual(self.html.count('rel="noopener noreferrer"'),6)
+        self.assertEqual(self.html.count('target="_blank"'),7)
+        self.assertEqual(self.html.count('rel="noopener noreferrer"'),7)
         self.assertEqual(self.page.slides,['NEXORA','VEXORA','SakuraFlow'])
         self.assertIn('Но об этом мы поговорим позже…',self.html)
         self.assertEqual(len(re.findall(r'class="carousel-dot"',self.html)),3)
@@ -108,7 +108,8 @@ class StaticPortfolio(unittest.TestCase):
         self.assertEqual(self.html.count('class="track-link"'),6)
         self.assertNotIn('data-bandcamp-id=',self.html)
         self.assertNotIn('music-player-inline',self.html)
-        self.assertNotIn('data-player-status',self.html)
+        self.assertIn('data-player-status',self.html)
+        self.assertEqual(self.html.count('data-youtube-id='),6)
         self.assertNotIn('music-player-dialog',self.html)
         self.assertNotIn('open.spotify.com',self.html)
         self.assertNotIn('youtube-nocookie.com',self.html)
