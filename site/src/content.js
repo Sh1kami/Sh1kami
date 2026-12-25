@@ -73,36 +73,38 @@ export const games=[
     "kicker": "ИГРЫ"
   }
 ];
-// IDs below were checked with official YouTube metadata/oEmbed (no media retrieval).
-// Unverified recordings remain external searches; never guess an ID.
+// Exact public Spotify catalog IDs verified through metadata/oEmbed only.
+// No uploaded or otherwise copied music files are used.
 export const tracks=[
   {
     "title": "Catharsis",
-    "artist": "Aether"
+    "artist": "Aether",
+    "spotifyId": "0MC6LfBcq3EgLMThwvpZHj"
   },
   {
     "title": "Closer",
     "artist": "Nuages",
-    "youtubeVideoId": "Fds3Z7TBjlQ"
+    "spotifyId": "227lI6VAHCh3wO0miqje7t"
   },
   {
     "title": "Heptapod B",
     "artist": "Jóhann Jóhannsson",
-    "youtubeVideoId": "F0ahB25FJ6o"
+    "spotifyId": "0nRdnxsdmiN5XESagITLS0"
   },
   {
     "title": "Path 5 (delta)",
     "artist": "Grace Davidson & Max Richter",
-    "youtubeVideoId": "PjJQD7m1IEg"
+    "spotifyId": "5AMfXWOMR5230Mh4ugh4oi"
   },
   {
     "title": "Life Letters",
     "artist": "Never Get Used To People",
-    "youtubeVideoId": "ZEfTNcM-HY0"
+    "spotifyId": "29VdNzgJIxzlIDkIYjFQqS"
   },
   {
-    "title": "TQG (Hardstyle Sped Up)",
-    "artist": "Enmity"
+    "title": "Song / Echo",
+    "artist": "Grace Davidson & Max Richter",
+    "spotifyId": "6RUlJmuQnXz5KjIeaQ9x8p"
   }
 ];
 // Vite's same-origin public asset paths work on GitHub Pages and local preview.

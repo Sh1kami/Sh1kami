@@ -15,13 +15,14 @@ test('project cards, navigation and private teaser remain source controlled',()=
     name:'SakuraFlow',key:'sakuraflow',teaser:true,kicker:'ПОКА БЕЗ ПОДРОБНОСТЕЙ',description:'Но об этом мы поговорим позже…',
   });
 });
-test('approved gaming, reviewed official player IDs, and no guessed recordings',()=>{
+test('exact six reviewed Spotify catalog IDs and no local recordings or old videos',()=>{
   assert.deepEqual(games.map(game=>game.name),['Minecraft','GTA V / Majestic RP','Warframe']);
-  assert.equal(tracks.length,6);
-  assert.deepEqual(tracks[0],{title:'Catharsis',artist:'Aether'});
-  assert.equal(new Set(tracks.map(track=>track.title)).size,6);
-  assert.deepEqual(tracks.map(track=>track.youtubeVideoId??null),[null,'Fds3Z7TBjlQ','F0ahB25FJ6o','PjJQD7m1IEg','ZEfTNcM-HY0',null]);
-  assert.ok(tracks.every(track=>Object.keys(track).every(key=>['artist','title','youtubeVideoId'].includes(key))));
+  assert.deepEqual(tracks.map(track=>[track.title,track.artist,track.spotifyId]),[
+    ['Catharsis','Aether','0MC6LfBcq3EgLMThwvpZHj'],['Closer','Nuages','227lI6VAHCh3wO0miqje7t'],
+    ['Heptapod B','Jóhann Jóhannsson','0nRdnxsdmiN5XESagITLS0'],['Path 5 (delta)','Grace Davidson & Max Richter','5AMfXWOMR5230Mh4ugh4oi'],
+    ['Life Letters','Never Get Used To People','29VdNzgJIxzlIDkIYjFQqS'],['Song / Echo','Grace Davidson & Max Richter','6RUlJmuQnXz5KjIeaQ9x8p']
+  ]);
+  assert.ok(tracks.every(track=>Object.keys(track).sort().join(',')==='artist,spotifyId,title'));
 });
 
 import {resolveIsland,islandProps} from '../src/island-registry.js';
@@ -37,23 +38,13 @@ test('future island names resolve only bundled modules, safe JSON object props',
   for(const value of ['[]','1','null','"x"','{'])assert.throws(()=>islandProps(value));
 });
 
-import {musicSource,youtubePlayerUrl} from '../src/music-source.js';
-test('only an explicit safe provider identifier can mount a visible player',()=>{
-  assert.deepEqual(musicSource({artist:'Example',title:'Test',youtubeVideoId:'abcdefghijk'}),{
-    videoId:'abcdefghijk',href:'https://www.youtube.com/watch?v=abcdefghijk'
-  });
-  for(const invalid of [undefined,null,'',1,'https://evil.invalid/abcdefghijk','12345678901?','abcdefghijk\n','../abcdefgh','abcdefghijk&origin=x']){
-    assert.equal(youtubePlayerUrl(invalid),null);
-    const fallback=musicSource({artist:'Test & Demo',title:'Example?',youtubeVideoId:invalid});
-    assert.equal(fallback.videoId,null);
-    const url=new URL(fallback.href);
-    assert.equal(url.origin,'https://music.youtube.com');
-    assert.equal(url.searchParams.get('q'),'Test & Demo Example?');
+
+import {musicSource,spotifyTrackId} from '../src/music-source.js';
+test('only exact reviewed Spotify ID builds an official catalog link',()=>{
+  const id='0MC6LfBcq3EgLMThwvpZHj';
+  assert.deepEqual(musicSource({spotifyId:id}),{id,uri:'spotify:track:'+id,href:'https://open.spotify.com/track/'+id});
+  for(const invalid of [undefined,null,'',1,'https://evil.invalid/track/'+id,id+'?',id+'\n','../'+id,id+'#','123']){
+    assert.equal(spotifyTrackId(invalid),null);
+    assert.equal(musicSource({spotifyId:invalid}),null);
   }
-  const embed=new URL(youtubePlayerUrl('abcdefghijk'));
-  assert.equal(embed.origin,'https://www.youtube-nocookie.com');
-  assert.equal(embed.pathname,'/embed/abcdefghijk');
-  assert.equal(embed.searchParams.get('autoplay'),'0');
-  assert.equal(embed.searchParams.get('controls'),'1');
-  assert.equal(embed.searchParams.get('playsinline'),'1');
 });

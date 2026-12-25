@@ -1,7 +1,7 @@
 """Offline checks for the profile-hosted portfolio; no external network."""
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlsplit, unquote, urlencode
+from urllib.parse import urlsplit, unquote
 import re
 import hashlib
 import gzip
@@ -91,8 +91,8 @@ class StaticPortfolio(unittest.TestCase):
         expected={'https://github.com/Sh1kami','https://t.me/Sh1kami','https://sh1kami.github.io/NEXORA/',
                   'https://github.com/Sh1kami/NEXORA','https://github.com/Sh1kami/VEXORA/releases',
                   'https://github.com/Sh1kami/VEXORA','https://github.com/Sh1kami?tab=repositories'}
-        expected.update('https://www.youtube.com/watch?v='+i for i in ('Fds3Z7TBjlQ','F0ahB25FJ6o','PjJQD7m1IEg','ZEfTNcM-HY0'))
-        expected.update({'https://www.youtube.com/','https://music.youtube.com/search?'+urlencode({'q':'Enmity TQG (Hardstyle Sped Up)'}),'https://music.youtube.com/search?'+urlencode({'q':'Aether Catharsis'})})
+        expected.update('https://open.spotify.com/track/'+i for i in ('0MC6LfBcq3EgLMThwvpZHj','227lI6VAHCh3wO0miqje7t','0nRdnxsdmiN5XESagITLS0','5AMfXWOMR5230Mh4ugh4oi','29VdNzgJIxzlIDkIYjFQqS','6RUlJmuQnXz5KjIeaQ9x8p'))
+        expected.add('https://open.spotify.com/')
         self.assertEqual({x for x in self.page.links if urlsplit(x).scheme},expected)
         self.assertFalse(any(urlsplit(x).scheme for x in self.page.resources))
         self.assertNotIn('target="_blank"',self.html)
@@ -100,15 +100,17 @@ class StaticPortfolio(unittest.TestCase):
         self.assertIn('Но об этом мы поговорим позже…',self.html)
         self.assertEqual(len(re.findall(r'class="carousel-dot"',self.html)),3)
 
-    def test_interests_reviewed_provider_links_and_no_eager_media(self):
-        for name in ('Minecraft','GTA V / Majestic RP','Warframe','Aether','Catharsis','Nuages','Jóhann Jóhannsson','Grace Davidson &amp; Max Richter','Never Get Used To People','Enmity'):
+    def test_interests_official_spotify_links_no_eager_or_copied_media(self):
+        for name in ('Minecraft','GTA V / Majestic RP','Warframe','Aether','Catharsis','Nuages','Jóhann Jóhannsson','Grace Davidson &amp; Max Richter','Never Get Used To People','Song / Echo'):
             self.assertIn(name,self.html)
         self.assertEqual(self.html.count('class="track-title"'),6)
         self.assertTrue(set(self.page.tags).isdisjoint({'audio','video','iframe','embed','object'}))
-        self.assertEqual(len(re.findall(r'data-youtube-video-id=',self.html)),4)
-        self.assertEqual(self.html.count('YouTube Music · поиск'),2)
-        self.assertIn('id="music-player-dialog"',self.html)
-        self.assertNotIn('youtube-nocookie.com/embed/',self.html)
+        self.assertEqual(self.html.count('data-spotify-id='),6)
+        self.assertIn('id="music-player-inline"',self.html)
+        self.assertNotIn('music-player-dialog',self.html)
+        self.assertNotIn('youtube.com',self.html)
+        self.assertNotIn('open.spotify.com/embed/iframe-api',self.html)
+        self.assertFalse(any(p.suffix.lower() in {'.mp3','.wav','.ogg','.m4a','.aac','.flac','.webm','.mp4'} for p in (SITE/'assets').rglob('*') if p.is_file()))
 
     def test_monochrome_except_scoped_sakura_and_small_bundle(self):
         css=(SOURCE/'styles.css').read_text(encoding='utf-8')+(SOURCE/'src/interactions.css').read_text(encoding='utf-8');space=(SOURCE/'space.js').read_text(encoding='utf-8')

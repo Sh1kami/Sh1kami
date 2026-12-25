@@ -72,51 +72,47 @@ function GameCard({game}){
 }
 function TrackCard({track}){
   const source=musicSource(track);
-  return <li><a className="track-link" href={source.href} data-youtube-video-id={source.videoId||undefined} aria-label={`${source.videoId?'Открыть плеер':'Найти в YouTube Music'}: ${track.title} — ${track.artist}`}>
-    <span className="track-action" aria-hidden="true">{source.videoId?<svg viewBox="0 0 20 20"><path d="M7 4.5 15 10 7 15.5Z" fill="currentColor"/></svg>:<svg viewBox="0 0 20 20" fill="none"><path d="M6 14 14 6m-6 0h6v6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>}</span>
-    <span className="track-meta"><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span><span className="track-label">{source.videoId?'YouTube · плеер':'YouTube Music · поиск'}</span></span>
+  if(!source)return <li><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span></li>;
+  return <li><a className="track-link" href={source.href} data-spotify-id={source.id} data-active="false" data-playing="false" aria-label={`Воспроизведение в Spotify: ${track.title} — ${track.artist}`}>
+    <span className="track-action" aria-hidden="true">
+      <svg className="track-play-icon" viewBox="0 0 20 20"><path d="M7 4.5 15 10 7 15.5Z" fill="currentColor"/></svg>
+      <svg className="track-pause-icon" viewBox="0 0 20 20"><path d="M6 5h3v10H6zm5 0h3v10h-3z" fill="currentColor"/></svg>
+    </span>
+    <span className="track-meta"><span className="track-title">{track.title}</span><span className="track-artist">{track.artist}</span><span className="track-label">Spotify · плеер</span></span>
+    <span className="track-progress" aria-hidden="true"><i/></span>
   </a></li>;
 }
 export function MusicPanel(){return (
-  <div className="music-panel glass reveal" aria-labelledby="music-title">
-  <div className="music-art" aria-hidden="true">
-    <div className="music-disc">
-      <span />
-      <span />
-      <span />
-      <span />
-      <i />
+  <div className="music-panel glass reveal" aria-labelledby="music-title" data-audio-state="idle">
+    <div className="music-art">
+      <div className="music-disc" aria-hidden="true"><span/><span/><span/><span/><i/></div>
+      <div className="now-playing">
+        <span className="now-kicker">/ НА ПЛЕЕРЕ</span>
+        <strong data-now-title="">Выбери трек</strong>
+        <span data-now-artist="">Официальный плеер Spotify</span>
+        <span className="now-time" data-now-time="" aria-hidden="true"></span>
+      </div>
     </div>
-    <div className="silent-bars">
-      <i />
-      <i />
-      <i />
-      <i />
-      <i />
-      <i />
-      <i />
-      <i />
+    <div className="music-details">
+      <div className="eyebrow"><span className="signal-dot" /> / МУЗЫКА</div>
+      <h3 id="music-title">Мой вайб<span>.</span></h3>
+      <div id="music-preferences">
+        <p>Несколько треков из моей музыкальной коллекции.</p>
+        <ul className="music-list" aria-label="Избранные треки">{tracks.map(track=><TrackCard key={track.title} track={track}/>)}</ul>
+        <p className="music-note">При выборе трека подключается официальный плеер Spotify. В зависимости от аккаунта, браузера и региона доступна полная запись или фрагмент.</p>
+        <p className="music-note player-status" data-player-status="" role="status" aria-live="polite">Выбери трек: откроется официальный плеер Spotify.</p>
+      </div>
+      <noscript><p className="music-note">Без JavaScript карточки открывают записи на Spotify.</p></noscript>
     </div>
+    <section id="music-player-inline" className="spotify-inline" aria-labelledby="spotify-inline-title" hidden>
+      <div className="spotify-inline-head">
+        <strong id="spotify-inline-title">Слушать в Spotify</strong>
+        <button type="button" className="music-player-close" data-player-close="" aria-label="Закрыть плеер">×</button>
+      </div>
+      <div className="spotify-player-mount" data-player-mount=""></div>
+      <a className="music-player-external" data-player-link="" href="https://open.spotify.com/">Открыть в Spotify ↗</a>
+    </section>
   </div>
-  <div className="music-details">
-    <div className="eyebrow"><span className="signal-dot" /> / МУЗЫКА</div>
-    <h3 id="music-title">Мой вайб<span>.</span></h3>
-    <div id="music-preferences">
-      <p>Несколько треков из моей музыкальной коллекции.</p>
-      <ul className="music-list" aria-label="Избранные треки">{tracks.map(track=><TrackCard key={track.title} track={track}/>)}</ul>
-      <p className="music-note">{tracks.some(track=>musicSource(track).videoId)?'Официальный плеер загружается только по нажатию. Некоторые записи могут быть доступны лишь на YouTube.':'Сейчас доступны ссылки на поиск в YouTube Music.'}</p>
-    </div>
-  </div>
-  <dialog id="music-player-dialog" className="music-player-dialog" aria-labelledby="music-player-title">
-    <div className="music-player-head">
-      <div><span className="eyebrow">/ YOUTUBE</span><h4 id="music-player-title">Музыка</h4><p data-player-artist=""></p></div>
-      <button type="button" className="music-player-close" data-player-close="" aria-label="Закрыть плеер">×</button>
-    </div>
-    <div className="music-player-mount" data-player-mount=""></div>
-    <p className="music-player-help">Если запись недоступна здесь, откройте её на YouTube. Закрытие окна остановит воспроизведение.</p>
-    <a className="music-player-external" data-player-link="" href="https://www.youtube.com/">Открыть на YouTube ↗</a>
-  </dialog>
-</div>
 );}
 export function Interests(){return (
   <section id="interests" className="section interests-section wrap" aria-labelledby="interests-title">

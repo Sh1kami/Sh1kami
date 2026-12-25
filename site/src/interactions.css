@@ -93,43 +93,29 @@ html[data-fx="on"][data-fx-quality="auto"] .warframe-visual .interest-art > elli
 @keyframes prism-path-a { 0%,100% { transform:rotate(-19deg);opacity:.8; } 50% { transform:rotate(-35deg);opacity:.5; } }
 @keyframes prism-path-b { 0%,100% { transform:rotate(28deg);opacity:.65; } 50% { transform:rotate(43deg);opacity:.85; } }
 
-/* The visual meter is intentionally silent. No audio/network/streaming. */
-html[data-fx="on"][data-fx-quality="auto"] .silent-bars i { animation:meter-idle 3.4s ease-in-out infinite; }
-html[data-fx="on"][data-fx-quality="auto"] .silent-bars i:nth-child(2n) { animation-delay:-1.2s; }
-html[data-fx="on"][data-fx-quality="auto"] .silent-bars i:nth-child(3n) { animation-delay:-2s; }
-@keyframes meter-idle {
-  0%,100% { transform:scaleY(.5);opacity:.6; }
-  32% { transform:scaleY(.9);opacity:.9; }
-  60% { transform:scaleY(.66);opacity:.8; }
-}
+/* Respect the FX setting for the platter; provider playback is independent. */
 html[data-fx-quality="lite"] .interest-visual .game-core { animation-duration:11s; }
-html[data-fx-quality="lite"] .silent-bars i { animation:none; }
 html[data-fx-quality="minimal"] .interest-visual .game-core,
 html[data-fx-quality="static"] .interest-visual .game-core,
 html[data-fx-quality="minimal"] .music-disc,
-html[data-fx-quality="static"] .music-disc,
-html[data-fx-quality="minimal"] .silent-bars i,
-html[data-fx-quality="static"] .silent-bars i { animation:none !important; }
+html[data-fx-quality="static"] .music-disc { animation:none !important; }
 html[data-fx="on"] .interest-card:not(.motion-in-view) .game-core,
 html[data-fx="on"] .interest-card:not(.motion-in-view) .game-core path,
 html[data-fx="on"] .interest-card:not(.motion-in-view) .interest-art > ellipse,
 html[data-fx="on"] .interest-card:not(.motion-in-view) .gta-visual::after,
 html[data-fx="on"] .music-panel:not(.motion-in-view) .music-disc,
-html[data-fx="on"] .music-panel:not(.motion-in-view) .silent-bars i,
 html[data-page-hidden="true"] .interest-visual .game-core,
 html[data-page-hidden="true"] .interest-visual .game-core path,
 html[data-page-hidden="true"] .interest-art > ellipse,
 html[data-page-hidden="true"] .gta-visual::after,
-html[data-page-hidden="true"] .music-disc,
-html[data-page-hidden="true"] .silent-bars i { animation-play-state:paused !important; }
+html[data-page-hidden="true"] .music-disc { animation-play-state:paused !important; }
 html:not([data-fx="on"]) .interest-visual .game-core,
 html:not([data-fx="on"]) .interest-visual .game-core path,
 html:not([data-fx="on"]) .warframe-visual .interest-art > ellipse,
 html:not([data-fx="on"]) .gta-visual::after,
-html:not([data-fx="on"]) .music-disc,
-html:not([data-fx="on"]) .silent-bars i { animation:none !important; }
+html:not([data-fx="on"]) .music-disc { animation:none !important; }
 @media(prefers-reduced-motion:reduce),(forced-colors:active) {
   .interest-visual .game-core,.interest-visual .game-core path,
   .warframe-visual .interest-art > ellipse,.gta-visual::after,
-  .music-disc,.silent-bars i { animation:none !important; }
+  .music-disc { animation:none !important; }
 }
