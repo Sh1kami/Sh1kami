@@ -90,7 +90,7 @@ export function mountMusicPlayer(){
     fallback.href=card.href;
     slot.hidden=false;render('loading','Загрузка YouTube…');
     const iframe=document.createElement('iframe');
-    iframe.title='YouTube: '+title.textContent;iframe.width='360';iframe.height='203';
+    iframe.title='YouTube: '+title.textContent;iframe.width='240';iframe.height='200';
     iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
     iframe.allowFullscreen=true;iframe.referrerPolicy='strict-origin-when-cross-origin';
     iframe.src=youtubeEmbedUrl(id,location.origin);

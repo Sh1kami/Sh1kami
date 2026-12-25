@@ -56,7 +56,7 @@ def main():
                     u=urlsplit(frame.get_attribute('src'));q=parse_qs(u.query)
                     assert u.hostname=='www.youtube.com' and u.path=='/embed/'+id and q['controls']==['1'] and q['autoplay']==['0']
                     assert q['origin']==[urlsplit(url).scheme+'://'+urlsplit(url).netloc]
-                    box=frame.bounding_box();assert box['width']>=200 and box['height']>=200 and box['x']>=0 and box['x']+box['width']<=width+1,box
+                    box=frame.bounding_box();assert 200<=box['width']<=240.5 and 200<=box['height']<=200.5 and box['x']>=0 and box['x']+box['width']<=width+1,box
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     assert slot.locator('[data-now-title]').inner_text()==card.locator('.track-title').inner_text()
                     assert slot.locator('[data-player-link]').get_attribute('href')=='https://music.youtube.com/watch?v='+id
@@ -85,7 +85,7 @@ def main():
                 assert len([u for u in requests if '/embed/' in u])==6
                 assert not errors,errors
                 page.close()
-                print(f'PASS {name}: six official fixture IDs, play/pause/block/error/close/offscreen, min size, no overflow/initial requests',flush=True)
+                print(f'PASS {name}: six official fixture IDs, play/pause/block/error/close/offscreen, compact size {box['width']}×{box['height']}, no overflow/initial requests',flush=True)
             page=browser.new_page(java_script_enabled=False,viewport={'width':390,'height':844})
             page.context.route('**/*',lambda r:r.continue_() if urlsplit(r.request.url).hostname=='127.0.0.1' else r.abort())
             page.goto(url,wait_until='networkidle')

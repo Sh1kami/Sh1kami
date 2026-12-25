@@ -484,12 +484,12 @@ html[data-fx-quality="static"] .interest-card,html[data-fx-quality="static"] .pr
 .music-cover {display:flex; flex-direction:column; align-items:center; gap:20px;}
 .music-panel[data-player-state]:not([data-player-state="idle"]) .music-cover {display:none;}
 .music-art:has(.youtube-slot:not([hidden])) {padding:12px;justify-content:center;}
-.youtube-slot {width:100%;min-width:0;max-width:480px;}
+.youtube-slot {width:min(100%,240px);min-width:200px;max-width:240px;margin-inline:auto;}
 .youtube-slot[hidden],.music-hint[hidden] {display:none!important;}
 .youtube-slot-head {display:flex;align-items:center;justify-content:space-between;color:#b9b9b9;font-size:12px;letter-spacing:.08em;margin-bottom:8px;}
 .youtube-slot-head button {background:#222;color:#eee;border:1px solid #555;border-radius:50%;width:36px;height:36px;font-size:23px;cursor:pointer;}
 .youtube-mount {width:100%;min-width:200px;min-height:200px;background:#070707;}
-.youtube-mount iframe {display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:200px;border:0;}
+.youtube-mount iframe {display:block;width:100%;height:200px;min-height:200px;border:0;}
 .music-now {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding-top:10px;}
 .music-now div {display:grid;gap:3px;min-width:0;}
 .music-now strong {font-size:13px;line-height:1.25;overflow-wrap:anywhere;}
@@ -505,4 +505,4 @@ html[data-fx-quality="static"] .interest-card,html[data-fx-quality="static"] .pr
 .track-link[data-selected="true"] .track-action {color:#111;background:#eaeaea;}
 .youtube-slot button:focus-visible,.music-now a:focus-visible {outline:2px solid #fff;outline-offset:2px;}
 @media(max-width:880px) {.music-panel {grid-template-columns:minmax(250px,.8fr) minmax(0,1.2fr);}}
-@media(max-width:620px) {.music-panel {grid-template-columns:1fr;}.music-cover {gap:10px;}.music-art:has(.youtube-slot:not([hidden])) {padding:9px;}.youtube-slot {max-width:480px;}}
+@media(max-width:620px) {.music-panel {grid-template-columns:1fr;}.music-cover {gap:10px;}.music-art:has(.youtube-slot:not([hidden])) {padding:9px;}}
