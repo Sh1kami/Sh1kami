@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 from browser_smoke import QuietHandler, shot
 
 ROOT=Path(__file__).resolve().parents[1]
-IDS=['OLR9oEnYLxs','Fds3Z7TBjlQ','F0ahB25FJ6o','PjJQD7m1IEg','ZEfTNcM-HY0']
+IDS=[None,'Fds3Z7TBjlQ','F0ahB25FJ6o','PjJQD7m1IEg','ZEfTNcM-HY0']
 
 def main():
     server=ThreadingHTTPServer(('127.0.0.1',0),partial(QuietHandler,directory=str(ROOT/'site'/'dist')))
@@ -47,9 +47,11 @@ def main():
                 assert cards.last.get_attribute('data-youtube-video-id') is None
                 dialog=page.locator('#music-player-dialog')
                 assert dialog.is_hidden()
-                for index in [0,4]:
+                assert cards.first.get_attribute('href').startswith('https://music.youtube.com/search?')
+                assert cards.first.get_attribute('data-youtube-video-id') is None
+                for index in [1,4]:
                     link=cards.nth(index)
-                    if index==0:
+                    if index==1:
                         link.focus();page.keyboard.press('Enter')
                     else:
                         link.click()
@@ -67,7 +69,7 @@ def main():
                     assert iframe_box['x']>=0 and iframe_box['x']+iframe_box['width']<=width+1,iframe_box
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                     page.frame_locator('#music-player-dialog iframe').locator('p').wait_for()
-                    if index==0:
+                    if index==1:
                         shot(page,f'{name}-player-fixture')
                         # Native focus handling and Escape close.
                         page.keyboard.press('Escape')
@@ -84,8 +86,9 @@ def main():
             page.route('**/*',lambda route:route.continue_() if urlsplit(route.request.url).hostname=='127.0.0.1' else route.abort())
             page.goto(url,wait_until='networkidle')
             assert page.locator('iframe').count()==0
-            expected=['https://www.youtube.com/watch?v='+i for i in IDS]
-            assert page.locator('.track-link').evaluate_all('(links)=>links.slice(0,5).map(a=>a.href)')==expected
+            expected=['https://www.youtube.com/watch?v='+i for i in IDS[1:]]
+            assert page.locator('.track-link').evaluate_all('(links)=>links.slice(1,5).map(a=>a.href)')==expected
+            assert page.locator('.track-link').first.get_attribute('href').startswith('https://music.youtube.com/search?')
             assert page.locator('.track-link').last.get_attribute('href').startswith('https://music.youtube.com/search?')
             page.close();browser.close()
             print('PASS no JavaScript: native links remain available, no iframe or media')

@@ -77,9 +77,8 @@ export const games=[
 // Unverified recordings remain external searches; never guess an ID.
 export const tracks=[
   {
-    "title": "Heavy Water/I'd Rather Be Sleeping",
-    "artist": "Grouper",
-    "youtubeVideoId": "OLR9oEnYLxs"
+    "title": "Catharsis",
+    "artist": "Aether"
   },
   {
     "title": "Closer",

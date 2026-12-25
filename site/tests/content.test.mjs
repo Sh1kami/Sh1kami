@@ -18,8 +18,9 @@ test('project cards, navigation and private teaser remain source controlled',()=
 test('approved gaming, reviewed official player IDs, and no guessed recordings',()=>{
   assert.deepEqual(games.map(game=>game.name),['Minecraft','GTA V / Majestic RP','Warframe']);
   assert.equal(tracks.length,6);
+  assert.deepEqual(tracks[0],{title:'Catharsis',artist:'Aether'});
   assert.equal(new Set(tracks.map(track=>track.title)).size,6);
-  assert.deepEqual(tracks.map(track=>track.youtubeVideoId??null),['OLR9oEnYLxs','Fds3Z7TBjlQ','F0ahB25FJ6o','PjJQD7m1IEg','ZEfTNcM-HY0',null]);
+  assert.deepEqual(tracks.map(track=>track.youtubeVideoId??null),[null,'Fds3Z7TBjlQ','F0ahB25FJ6o','PjJQD7m1IEg','ZEfTNcM-HY0',null]);
   assert.ok(tracks.every(track=>Object.keys(track).every(key=>['artist','title','youtubeVideoId'].includes(key))));
 });
 
