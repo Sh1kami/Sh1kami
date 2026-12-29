@@ -180,7 +180,13 @@ def main():
                 art.scroll_into_view_if_needed()
                 art.evaluate('(el)=>el.decode()')
                 assert art.evaluate('(el)=>el.complete&&el.naturalWidth>0&&el.naturalHeight>0')
-            anchor=page.locator('.scroll-link').bounding_box();page.touchscreen.tap(anchor['x']+anchor['width']/2,anchor['y']+anchor['height']/2);page.wait_for_timeout(300)
+            # The lazy-art checks above scroll away from the hero. A native tap
+            # must bring the actual anchor into view rather than tap stale/offscreen coordinates.
+            anchor=page.locator('.scroll-link')
+            assert anchor.get_attribute('href')=='#projects' and page.evaluate('location.hash')==''
+            anchor.scroll_into_view_if_needed()
+            anchor.tap()
+            page.wait_for_url(lambda url: urlsplit(url).fragment=='projects',timeout=5000)
             assert page.evaluate('location.hash')=='#projects';check(result);page.close();browser.close();print('PASS no JavaScript: complete static project/interest content, working native links')
     finally:server.shutdown()
 
