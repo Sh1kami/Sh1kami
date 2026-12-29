@@ -87,10 +87,12 @@ class StaticPortfolio(unittest.TestCase):
         for asset in ('glass-ring.svg','glass-cube.svg','glass-sphere.svg'):
             self.assertFalse((SITE/'assets'/asset).exists())
 
-    def test_only_two_public_project_links_and_teaser(self):
+    def test_public_project_links_and_private_teaser(self):
         expected={'https://github.com/Sh1kami','https://t.me/Sh1kami','https://sh1kami.github.io/NEXORA/',
                   'https://github.com/Sh1kami/NEXORA','https://github.com/Sh1kami/VEXORA/releases',
-                  'https://github.com/Sh1kami/VEXORA','https://github.com/Sh1kami?tab=repositories'}
+                  'https://github.com/Sh1kami/VEXORA','https://github.com/Sh1kami?tab=repositories',
+                  'https://github.com/Sh1kami/Lumi','https://github.com/Sh1kami/Yume-Browser','https://github.com/Sh1kami/Miora',
+                  'https://sh1kami.github.io/Lumi/','https://sh1kami.github.io/Yume-Browser/','https://sh1kami.github.io/Miora/'}
         expected.update({'https://music.youtube.com/watch?v=xGGtN5XMOiI','https://music.youtube.com/watch?v=Fds3Z7TBjlQ','https://music.youtube.com/watch?v=KzaqrQuwr1k','https://music.youtube.com/watch?v=PjJQD7m1IEg','https://music.youtube.com/watch?v=ZEfTNcM-HY0','https://music.youtube.com/watch?v=ZsUOr3Anubw'})
         self.assertEqual({x for x in self.page.links if urlsplit(x).scheme},expected)
         self.assertFalse(any(urlsplit(x).scheme for x in self.page.resources))
@@ -98,6 +100,17 @@ class StaticPortfolio(unittest.TestCase):
         self.assertEqual(self.html.count('rel="noopener noreferrer"'),7)
         self.assertEqual(self.page.slides,['NEXORA','VEXORA','SakuraFlow'])
         self.assertIn('Но об этом мы поговорим позже…',self.html)
+        self.assertEqual(self.html.count('data-preview-project='),3)
+        artwork={'project-lumi.webp':('e73bd17a4adaab854f9fe0fae2c5fb8b50229098ec8ec2fd3b529f2679c7c43d', 768, 512),'project-yume.webp':('8109125f48a577245891abb256e229b223fdc8fb20bd86b36e1db3eb6387cfd2', 768, 432),'project-miora.webp':('337b6c57d76284c424382d614031b2cfb1dcf0d24eede024de0effcf7f8e34b5', 768, 768)}
+        for name,(digest,width,height) in artwork.items():
+            expected=SOURCE/'public/assets'/name; rendered=SITE/'assets'/name
+            self.assertEqual(hashlib.sha256(expected.read_bytes()).hexdigest(),digest)
+            self.assertEqual(expected.read_bytes(),rendered.read_bytes())
+            with Image.open(rendered) as im:self.assertEqual(im.size,(width,height))
+            self.assertLess(rendered.stat().st_size,240_000)
+            self.assertIn(BASE+'assets/'+name,self.html)
+        for name in ('Lumi','Yume Browser','Miora'):
+            self.assertIn(name,self.html)
         self.assertEqual(len(re.findall(r'class="carousel-dot"',self.html)),3)
 
     def test_interests_native_links_no_eager_or_copied_media(self):

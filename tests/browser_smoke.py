@@ -172,7 +172,14 @@ def main():
             assert page.locator('.carousel-controls').is_hidden();assert page.locator('.spacefield').is_hidden()
             assert page.locator('.carousel-side-select:not([hidden])').count()==0
             assert page.locator('.carousel-slide').last.evaluate('(el)=>getComputedStyle(el).opacity')=='1'
-            assert page.locator('.project-card a').count()==4
+            assert page.locator('.carousel-slide .project-card a').count()==4
+            assert page.locator('.preview-project-card').count()==3
+            assert page.locator('.preview-project-card a').evaluate_all('(els)=>els.map(el=>el.href)')==['https://sh1kami.github.io/Lumi/','https://github.com/Sh1kami/Lumi','https://sh1kami.github.io/Yume-Browser/','https://github.com/Sh1kami/Yume-Browser','https://sh1kami.github.io/Miora/','https://github.com/Sh1kami/Miora']
+            assert page.locator('.preview-project-card').first.is_visible()
+            for art in page.locator('.preview-project-art').all():
+                art.scroll_into_view_if_needed()
+                art.evaluate('(el)=>el.decode()')
+                assert art.evaluate('(el)=>el.complete&&el.naturalWidth>0&&el.naturalHeight>0')
             anchor=page.locator('.scroll-link').bounding_box();page.touchscreen.tap(anchor['x']+anchor['width']/2,anchor['y']+anchor['height']/2);page.wait_for_timeout(300)
             assert page.evaluate('location.hash')=='#projects';check(result);page.close();browser.close();print('PASS no JavaScript: complete static project/interest content, working native links')
     finally:server.shutdown()

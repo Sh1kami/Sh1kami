@@ -53,6 +53,13 @@ export const projects=[
     "description": "Но об этом мы поговорим позже…"
   }
 ];
+// Public source previews and verified project websites; no installer or download promise.
+// Local card WebP derivatives of the owner-authorized generated illustrations from the projects' public Pages: Lumi hero, Yume sunset, Miora hero. The composition is preserved; these are promotional art, not UI screenshots.
+export const previewProjects=[
+  {key:'lumi',name:'Lumi',art:'project-lumi.webp',artWidth:768,artHeight:512,kicker:'ЛАУНЧЕР / MINECRAFT',description:'Проект лаунчера Minecraft: библиотека сборок, настройки Java и оформление. Пока исходники и дизайн-превью, не готовый лаунчер.',tags:['Minecraft','Прототип'],site:'https://sh1kami.github.io/Lumi/',repo:'https://github.com/Sh1kami/Lumi'},
+  {key:'yume',name:'Yume Browser',art:'project-yume.webp',artWidth:768,artHeight:432,kicker:'БРАУЗЕР / GECKO',description:'Проект отдельного браузера на Gecko с собственным оформлением. Пока исходники и дизайн-превью; нативный браузер не собран.',tags:['Gecko','Дизайн-превью'],site:'https://sh1kami.github.io/Yume-Browser/',repo:'https://github.com/Sh1kami/Yume-Browser'},
+  {key:'miora',name:'Miora',art:'project-miora.webp',artWidth:768,artHeight:768,kicker:'ИГРОВАЯ БИБЛИОТЕКА',description:'Единый игровой лаунчер: локальная библиотека и импорт метаданных. Пока локальный прототип, без готового Windows-установщика.',tags:['Python','SQLite','Прототип'],site:'https://sh1kami.github.io/Miora/',repo:'https://github.com/Sh1kami/Miora'},
+];
 export const games=[
   {
     "key": "minecraft",

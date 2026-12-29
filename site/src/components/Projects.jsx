@@ -1,5 +1,5 @@
 import React from 'react';
-import {projects} from '../content.js';
+import {projects,previewProjects,asset} from '../content.js';
 
 export function NexoraArtwork(){return (
   <div className="project-visual nexora-visual" aria-hidden="true">
@@ -119,6 +119,30 @@ function ProjectCarousel(){return (
   </div>
 </div>
 );}
+function PreviewProjects(){return (
+  <section className="preview-projects" aria-labelledby="preview-projects-title">
+    <div className="section-heading preview-project-heading"><div><div className="eyebrow"> / В РАЗРАБОТКЕ</div><h2 id="preview-projects-title">Новые проекты<span>.</span></h2></div>
+      <p>Исходники и ранние прототипы. Готовых дистрибутивов пока нет.</p>
+    </div>
+    <div className="featured-grid preview-project-grid">
+      {previewProjects.map(project=><article className="project-card glass preview-project-card" key={project.key} data-preview-project={project.key}>
+        <div className="project-visual preview-project-visual" aria-hidden="true">
+          <span className="visual-label">{project.kicker}</span>
+          <span className="visual-index">WIP</span>
+          <img className="preview-project-art" src={asset(project.art)} alt="" width={project.artWidth} height={project.artHeight} loading="lazy" decoding="async" />
+          <div className="visual-caption">DESIGN ART / SOURCE PREVIEW</div>
+        </div>
+        <div className="card-content">
+          <div className="project-kicker"><span className="tiny-dot" /> {' '+project.kicker}</div>
+          <h3>{project.name}</h3>
+          <p>{project.description}</p>
+          <ul className="tags" aria-label={`Технологии ${project.name}`}>{project.tags.map(tag=><li key={tag}>{tag}</li>)}</ul>
+          <div className="card-actions"><a className="primary-link" href={project.site} aria-label={`Сайт ${project.name}`}>Сайт проекта <svg aria-hidden="true"><use href="#icon-up-right" /></svg></a><a className="secondary-link" href={project.repo} aria-label={`Исходники ${project.name} на GitHub`}><svg aria-hidden="true"><use href="#icon-github" /></svg> Код</a></div>
+        </div>
+      </article>)}
+    </div>
+  </section>
+);}
 export function Projects(){return (
   <section id="projects" className="section projects-section wrap" aria-labelledby="projects-title">
   <div className="section-heading reveal">
@@ -129,6 +153,7 @@ export function Projects(){return (
     <p>То, над чем я работаю: от настольных инструментов до веб-приложений. Исходный код и подробности доступны на GitHub.</p>
   </div>
   <ProjectCarousel />
+  <PreviewProjects />
   <div className="all-projects reveal"><a className="button glass" href="https://github.com/Sh1kami?tab=repositories"><svg className="social-icon" aria-hidden="true"><use href="#icon-github" /></svg> Все репозитории <svg className="button-arrow" aria-hidden="true"><use href="#icon-up-right" /></svg></a></div>
 </section>
 );}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {navigation,projects,games,tracks} from '../src/content.js';
+import {navigation,projects,previewProjects,games,tracks} from '../src/content.js';
 
 test('project cards, navigation and private teaser remain source controlled',()=>{
   assert.deepEqual(navigation.map(item=>item.href),['#projects','#interests','#about','#contact']);
@@ -14,6 +14,15 @@ test('project cards, navigation and private teaser remain source controlled',()=
   assert.deepEqual(projects.find(item=>item.teaser),{
     name:'SakuraFlow',key:'sakuraflow',teaser:true,kicker:'ПОКА БЕЗ ПОДРОБНОСТЕЙ',description:'Но об этом мы поговорим позже…',
   });
+});
+test('three source previews are separate from the established gallery, fixed verified Pages and repo links and no download promises',()=>{
+  assert.deepEqual(previewProjects.map(({key,name,site,repo})=>[key,name,site,repo]),[
+    ['lumi','Lumi','https://sh1kami.github.io/Lumi/','https://github.com/Sh1kami/Lumi'],
+    ['yume','Yume Browser','https://sh1kami.github.io/Yume-Browser/','https://github.com/Sh1kami/Yume-Browser'],
+    ['miora','Miora','https://sh1kami.github.io/Miora/','https://github.com/Sh1kami/Miora']
+  ]);
+  assert.ok(previewProjects.every(p=>p.description.includes('Пока')&&p.tags.length>0&&!('download' in p)&&p.site.startsWith('https://sh1kami.github.io/')));
+  assert.deepEqual(previewProjects.map(p=>[p.key,p.art,p.artWidth,p.artHeight]),[["lumi", "project-lumi.webp", 768, 512], ["yume", "project-yume.webp", 768, 432], ["miora", "project-miora.webp", 768, 768]]);
 });
 test('exact six titles and official native links',()=>{
   assert.deepEqual(games.map(game=>game.name),['Minecraft','GTA V / Majestic RP','Warframe']);
